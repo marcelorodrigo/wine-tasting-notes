@@ -1,8 +1,10 @@
 # v1 wizard flow, screens, and results surface
 
-This spec locks the v1 tasting wizard flow, screen chrome, navigation, required and optional behaviour, aroma picker placement, hint layout, results surface, and accessibility conventions. It implements the domain model from `GLOSSARY.md`, ADR-0001, and ADR-0002, and the disclaimer rules from #205. Exact prompt copy, error copy, and visual tokens remain with the design system (#209), architecture (#210), note generation (#208), and final assembly (#211).
+This spec locks the v1 tasting wizard flow, screen chrome, navigation, required and optional behaviour, aroma picker placement, hint layout, results surface, and accessibility conventions. It implements the domain model from `GLOSSARY.md`, ADR-0001, and ADR-0002, and the disclaimer rules from #205. Exact prompt copy, error copy, and visual tokens remain with the design system (#209), architecture (#210), note generation (#208), and final assembly (#211). It also incorporates the auto-advance, option-card, and motion decisions from #212.
 
 Prototype that settled the chrome: branch `prototype/wizard-flow`, file `prototype/wizard-flow.html`, commit `1520e33`. Variant A, "Stacked header", won. The prototype's dashed harness strip, floating variant switcher, placeholder wheel, and stub content are prototype-only and are not product requirements.
+
+Prototype that settled auto-advance, option-card selection, and motion: branch `prototype/auto-advance`, file `prototype/auto-advance.html`, commit `3a643e4`, Variant B1. Option cards have no visible radio dot; selection is the accent card state plus the choice animation. Prototype-only harness controls, other variants, and stub content are not product requirements.
 
 ## Screen inventory and order
 
@@ -67,7 +69,7 @@ Each question screen shows:
 - A meta row with the Section and Field eyebrow (for example `Palate · Acidity`) and a `Required` or `Optional` label.
 - The question title as the page heading (`h1`).
 - The always-visible field-level hint under the title.
-- Option cards for single-select fields, or the wheel picker for descriptor fields.
+- Option cards for single-select fields (no visible radio dot; the selected card uses the accent card state and choice animation), or the wheel picker for descriptor fields.
 
 The body scrolls between the fixed header and the bottom dock. Forward navigation resets scroll to the top. Back navigation restores the previous screen's scroll position.
 
@@ -76,22 +78,23 @@ The body scrolls between the fixed header and the bottom dock. Forward navigatio
 The fixed bottom dock contains, in order:
 
 1. On descriptor screens, the selected summary row (`Selected — N · Review picks ›`) when at least one descriptor is picked. It opens the Review picks sheet.
-2. A right-aligned `Clear answer` text action when the current optional single-select field has an answer.
-3. A full-width primary action button.
+2. A right-aligned `Clear answer` text action when the current optional single-select field has an answer (and is not a descriptor).
+3. A bottom action slot whose content depends on the screen:
 
-Primary button behaviour:
+   - **Descriptor screens:** a full-width primary `Next` button. Descriptor picks are edited through the picker sheets; `Clear all` lives in the Review picks sheet. Individual chips can be removed there.
+   - **Optional single-select screens, unanswered:** a full-width ghost `Skip` button.
+   - **Optional single-select screens, answered:** a muted hint `Tap an option to continue` with `Clear answer` above it; there is no `Next` button. Tapping or activating any option, including the currently selected one, re-answers and advances.
+   - **Classification screens:** a muted hint `Tap an option to continue`; there is no `Skip` or `Clear answer`. When a Wine colour change produced the inline prune notice below, auto-advance pauses and a full-width primary `Next` button replaces the hint.
 
-- Classification screens show `Next`, disabled until an option is selected.
-- Optional screens show `Skip` while the field has no answer and `Next` once it has an answer.
-- Descriptor screens show `Next`. Descriptor picks are edited through the picker sheets; `Clear all` lives in the Review picks sheet. Individual chips can be removed there.
-- `Clear answer` clears the current optional single-select answer and returns the primary button to `Skip`. Required classification answers are changed by selecting another option.
-- No skipped marker is stored. Skipped and never-visited fields are equivalent and are omitted from the Tasting note.
+`Clear answer` clears the current optional single-select answer, returns the screen to its unanswered state, and restores the ghost `Skip` button. No skipped marker is stored. Skipped and never-visited fields are equivalent and are omitted from the Tasting note.
 
 ## Navigation, editing, and restart
 
-Navigation is strictly linear with Back and Next. The progress indicator has no jump controls.
+Navigation is strictly linear. The progress indicator has no jump controls.
 
+- Forward movement: single-select screens auto-advance on explicit option activation (tap/click, Enter/Space, or assistive-tech activation); descriptor screens advance with `Next`; the Wine colour prune-notice state advances with `Next`. Back is always explicit and moves to the previous screen, restoring answers and scroll.
 - Back preserves all answers and the scroll position. On the first Classification screen (Wine style), Back returns to Home. Home is entered with an empty session from that path.
+- Forward navigation resets scroll to the top. Question screens move with Variant B1 motion: a choice pop on the selected card, then the next screen slides in from the right; Back slides in from the left. Reduced motion swaps instantly.
 - There is no mid-wizard Home or exit control. There is no browser refresh or unsaved-changes prompt. The Tasting session is memory-only in v1, so refreshing or leaving the SPA discards it.
 - Results offers `Edit answers` and `Start over`. `Edit answers` returns to the last wizard screen (Conclusions) with every answer intact.
 - `Start over` is available mid-wizard in the header and on Results. It opens a confirmation dialog: "Start over? This clears all your answers and returns to the first question." Cancel, Escape, or backdrop dismissal keeps the session unchanged. Confirming clears the session and returns to the Wine style screen.
@@ -103,7 +106,7 @@ Wine style and Wine colour are editable only by walking Back to those screens. T
 
 - Changing Wine style updates style suggestion tags only. It clears no answers.
 - Changing Wine colour applies the ADR-0001 clearing rules: clear Appearance → Colour when the new palette does not contain the answer; clear Palate → Tannin when the new colour is not Red; remove descriptor IDs hidden by the new colour from both Nose → Aroma characteristics and Palate → Flavour characteristics; preserve compatible answers.
-- After a colour change clears answers, show an inline persistent notice on the Colour screen, for example `Cleared answers not available for White: Appearance colour, 2 aroma picks.` Summarize the cleared answer types and counts. The notice uses a polite `role="status"` live region and stays visible until the next classification change or until the taster leaves the screen. Do not use a blocking confirmation or a floating toast. A style change that clears nothing shows no notice. ui-sdk has no inline-status primitive, so this is plain semantic markup styled with app tokens.
+- After a colour change clears answers, suppress auto-advance and stay on the Colour screen: play the choice pop on the selected card, show an inline persistent notice, and replace the dock hint with a primary `Next` button. The notice reads, for example, `Cleared answers not available for White: Appearance colour, 2 aroma picks.` Summarize the cleared answer types and counts. The notice uses a polite `role="status"` live region and stays visible until the next classification change or until the taster leaves the screen; the taster continues with `Next`. Selecting a colour that clears nothing auto-advances normally. Do not use a blocking confirmation or a floating toast. A style change that clears nothing shows no notice. ui-sdk has no inline-status primitive, so this is plain semantic markup styled with app tokens.
 
 ## Classification requirements
 
@@ -112,7 +115,7 @@ Classification is the only required part of a Tasting session. It consists of tw
 1. Wine style: Still, Sparkling, Sweet, Fortified. No default.
 2. Wine colour: White, Rosé, Red. No default.
 
-The Next button stays disabled on each screen until the taster selects an option. All 15 Fields across the four Sections are optional. Every optional field can be skipped or cleared, and every optional answer can be edited by returning with Back.
+Both screens are required and have no default. Selecting an option advances automatically after the choice acknowledgment, except the Wine colour prune-notice state above, which pauses and offers `Next`. All 15 Fields across the four Sections are optional. Every optional field can be skipped or cleared, and every optional answer can be edited by returning with Back.
 
 ## Aroma and flavour picker placement
 
@@ -152,7 +155,7 @@ Conclusions has one Question: Conclusions → Quality level, a single-select scr
 
 Hints use the metadata schema from #206 and are always visible inline. There are no hover-only tooltips, info icons, or hide-hints toggles.
 
-- Single-select field screens: the field-level how-to hint appears as a muted line under the question title. Each option card shows its label and, where defined, its one-line cue beneath the label. The `faulty?` cue for `hazy` and `unclean` renders through the same option-cue slot.
+- Single-select field screens: the field-level how-to hint appears as a muted line under the question title. Each option card shows its label and, where defined, its one-line cue beneath the label; no visible radio dot or `RadioIndicator` is rendered (selection is the card state). Colour/palette options keep a small colour swatch as part of the option content. The `faulty?` cue for `hazy` and `unclean` renders through the same option-cue slot.
 - Field and option labels use the Level 2 wording and order. Cues and labels are localized through vue-i18n keys keyed by stable IDs.
 - Descriptor field screens: the field hint sits under the question title above the wheel.
 - Cluster sheet: the cluster-level "what to look for" hint appears under the cluster title. Each descriptor is a selectable two-line card showing the label and a one-line clue, laid out in a responsive 2-column grid on phones with a single-column fallback when labels or the viewport require it. Cards are at least 44px tall, and the selected state keeps the clue legible.
@@ -197,11 +200,11 @@ Copy, Download, and Share all emit the same Markdown string generated from the T
 - On every wizard screen change, move focus to the question heading (`h1` with `tabindex="-1"`). On Results, move focus to the "Tasting note" heading.
 - Announce each step change in a polite live region with the section and position, for example `Nose, question 2 of 3`. The ui-sdk `Progress` component carries a label and `get-value-label` such as `Nose, question 2 of 3; 6 of 16 complete`. Avoid assertive announcements on navigation.
 - Back restores the previous screen's scroll position and answers. Forward navigation resets scroll to the top.
-- Option cards use ui-sdk `RadioGroup` and `Radio` semantics with field labels and descriptions. Descriptor cards use ui-sdk `ToggleGroup multiple` with `Toggle` controls and expose selected state through `aria-pressed`. Individual selection changes rely on the control's native announcement and add no extra chatter.
+- Option cards use ui-sdk `RadioGroup` and `Radio` semantics with field labels and descriptions, and render no visible radio dot or `RadioIndicator`; the option card itself is the visual selection state and choice animation. Arrow keys move focus and change selection without advancing; explicit activation (pointer tap/click, Enter/Space, or assistive-tech click) is the only action that auto-advances. Descriptor cards use ui-sdk `ToggleGroup multiple` with `Toggle` controls and expose selected state through `aria-pressed`. Individual selection changes rely on the control's native announcement and add no extra chatter.
 - Descriptor sheets use ui-sdk `Dialog` focus management: focus moves into the sheet, Tab stays inside, Escape closes, and focus returns to the trigger. Review picks removes chips with ui-sdk `Button` controls labelled for removal (including the cluster when labels repeat).
 - Copy, download, and share feedback uses ui-sdk `ToastRegion` with a localized `aria-label` and localized `pendingAnnouncement` strings. Classification prune notices use the inline `role="status"` region described above.
 - All interactive targets are at least 44×44 CSS px. The back, theme, and menu controls are 44px; option cards, descriptor cards, chips, and primary buttons meet the minimum height. Preserve a visible 3:1 focus indicator.
-- Question screens swap instantly with no slide or fade transition. Scroll resets or restores as described above. ui-sdk `Dialog` sheet motion and the progress fill transition are disabled under `prefers-reduced-motion: reduce`; decorative motion follows the same preference. No hover-only information is required to complete a Field.
+- Motion (Variant B1): an explicit option activation plays a short selected-card choice pop (450ms default), then the next screen slides in from the right (550ms default, ease-out). Back slides in from the left. On the Wine colour prune-notice state the choice pop plays on the selected card but auto-advance is paused; `Next` advances. Step changes move focus and announce at the new screen. Durations are design tokens (#209 may tune the values); reduced motion (`prefers-reduced-motion: reduce`) skips the choice pop and slide transition and swaps instantly while keeping focus and announcement behavior. ui-sdk `Dialog` sheet motion and the progress fill transition are also disabled under reduced motion. No hover-only information is required to complete a Field.
 
 ## ui-sdk-first component mapping
 
@@ -209,7 +212,7 @@ Use `@ui-sdk/vue` entry imports for components before building custom UI. Import
 
 | UI need | ui-sdk components |
 | --- | --- |
-| Single-select field option cards | `FieldSet`, `FieldLegend`, `Field`, `FieldLabel`, `FieldDescription`, `RadioGroup`, `Radio`, `RadioIndicator` |
+| Single-select field option cards | `FieldSet`, `FieldLegend`, `Field`, `FieldLabel`, `FieldDescription`, `RadioGroup`, `Radio` (card visual with no visible radio dot or `RadioIndicator`) |
 | Field and option hints | `FieldDescription` or rendered slot content inside `Field`/`Radio` |
 | Multi-select descriptor cards | `ToggleGroup multiple`, `Toggle`, with clue text in rendered content |
 | Removable picks and Clear all | `Button` (or `Toggle` for descriptor selection; `Button` for removal) |
@@ -224,7 +227,7 @@ Use `@ui-sdk/vue` entry imports for components before building custom UI. Import
 ## Owned elsewhere and deferred items
 
 - #208: exact Markdown syntax, filename convention, share text format, note sentence templates, profile contract, and faulty-answer phrasing. Reconcile the Markdown export wording in ADR-0002.
-- #209: design tokens, typography, spacing, radii, shadows, motion details, component visual specs, and homepage visual direction.
+- #209: design tokens, typography, spacing, radii, shadows, motion token values, component visual specs (including the option card without a visible radio dot and the B1 choice/slide timings), and homepage visual direction.
 - #210: routing, state management, folder layout, i18n key structure, theme bootstrap and persistence plumbing, testing, and CI.
 - Full hint copy authoring and review: separate content deliverable per #206.
 - Homepage content, onboarding copy, and edge-state copy details: after the flow and design system are fixed.
