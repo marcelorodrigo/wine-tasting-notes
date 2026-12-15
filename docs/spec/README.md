@@ -55,7 +55,7 @@ Standalone build-ready issues (not `wayfinder:*` tickets), in dependency order. 
 | Aroma picker | #221 (wheel, cluster sheet, Review picks, `Same as nose`) |
 | Results/actions | #222 (note card, Copy/Download/Share and fallbacks, Edit/Start over) |
 | i18n | #216 (vue-i18n instance, namespace layout, translator adapter), per-feature locked keys in #217–#222, #224 (key-completeness audit) |
-| Tests/CI | #216 (Vitest, Playwright, bundle budgets, GitHub Actions), per-ticket test expectations, #224 (full verification) |
+| Tests/CI | #216 (Vitest, V8 coverage to lcov, Playwright, bundle budgets, GitHub Actions on PRs and master, SonarQube Cloud scan with quality gate), per-ticket test expectations, #224 (full verification) |
 | Final verification | #224 (e2e, axe/computed styles, copy/i18n audit, naming-rule audit, acceptance) |
 
 ## Naming-rule audit
@@ -71,4 +71,5 @@ Audit performed during assembly across the v1 tracked files (`master` and all v1
 5. **Research branches are unmerged throwaway primary sources.** The Level 2 research data is consolidated into `docs/spec/domain.md`, so deleting those branches later would not lose the locked data; the derived data remains on `master` and in issue #202.
 6. **Derived option-ID convention.** `domain.md` records the option-ID slug convention (matching locked IDs such as `lemon-green`, `pink-orange`, `off-dry`) where the earlier specs did not enumerate every ID. #218 implements from `domain.md`; adjust there first if the owner prefers another scheme before data freeze.
 7. **Deployment/release automation is out of v1 scope.** Any HTTPS static host serving `dist/` works under the architecture assumptions; publishing and any deploy workflow remain owner-owned.
-8. **Wording may be tuned during build.** Copy and design values can still be corrected if implementation review finds an issue, provided locked keys and product behaviour stay intact.
+8. **SonarQube Cloud analysis starts with #216.** The project `marcelorodrigo_wine-tasting-notes` (organization `marcelorodrigo`) and repository secret `SONAR_TOKEN` already exist, but no workflow or app code is on `master` yet. #216 adds the CI workflow, Vitest coverage (lcov), and SonarQube Cloud scan, and its acceptance criteria require passing PR and master analyses before the ticket closes.
+9. **Wording may be tuned during build.** Copy and design values can still be corrected if implementation review finds an issue, provided locked keys and product behaviour stay intact.
