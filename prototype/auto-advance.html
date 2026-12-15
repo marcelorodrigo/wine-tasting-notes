@@ -25,6 +25,8 @@
       radio dot (ARIA radio-group semantics and keyboard behaviour remain).
     - Back editing: re-activating any option (including the selected one) advances; Clear answer
       restores Skip on optional screens; Back preserves answers and scroll.
+    - A Wine colour change that clears previous answers pauses auto-advance: the inline prune notice
+      stays visible on the Colour screen and the dock shows a primary Next button to continue.
     - Harness-only: dashed Prototype strip, readout mirrors, and floating variant switcher.
   Not production code; never merge into main. State lives in memory only.
 -->
@@ -920,6 +922,9 @@ function forwardButtonHtml() {
 }
 
 function autoActionHtml(step) {
+  if (step.id === 'classification.colour' && state.pruneNotice) {
+    return `<div class="action-bar"><button type="button" class="btn btn-primary" data-action="next">Next</button></div>`;
+  }
   if (!step.required && !isAnswered(step)) {
     return `<div class="action-bar"><button type="button" class="btn btn-ghost btn-block" data-action="next">Skip</button></div>`;
   }
@@ -1178,6 +1183,24 @@ function selectOption(optionId, source) {
   applyAnswer(step, optionId);
   if (!isAutoStep(step)) {
     state.lastInput = `${source} → selected (Next stays)`;
+    render({ focusOptionId: optionId });
+    return;
+  }
+  if (step.id === 'classification.colour' && state.pruneNotice) {
+    if (state.reducedMotion) {
+      state.lastInput = `${source} → reduced motion: prune notice, auto-advance paused`;
+      render({ focusOptionId: optionId });
+      return;
+    }
+    const delay = state.flashMs;
+    const choice = VARIANTS[state.variant].choice;
+    state.lastInput = `${source} → choice ${delay}ms (${choice}) → paused for prune notice`;
+    const timer = setTimeout(() => {
+      if (!state.pending || state.pending.timer !== timer) return;
+      state.pending = null;
+      render({ focusOptionId: optionId });
+    }, delay);
+    state.pending = { stepId: step.id, optionId, timer };
     render({ focusOptionId: optionId });
     return;
   }
