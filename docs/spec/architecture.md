@@ -19,7 +19,7 @@ Verified baseline versions from research #203 (use these for the foundation buil
 | `vite` + `@vitejs/plugin-vue` | Vite `^8` (verified 8.4.3), plugin 6.1.1 | Build and dev server |
 | `typescript` + `vue-tsc` | TypeScript `^5.9` (verified 5.9.3), vue-tsc 3.3.12 | Strict type checking |
 | `@fontsource-variable/playfair-display`, `@fontsource-variable/public-sans` | current | Self-hosted fonts, or equivalent bundled woff2 files |
-| `vitest`, `@vue/test-utils`, `jsdom` | verified 5.1.2 / 2.6.0 / current | Unit and component tests |
+| `vitest`, `@vitest/coverage-v8`, `@vue/test-utils`, `jsdom` | Vitest verified 5.1.2, matching `@vitest/coverage-v8`, `@vue/test-utils` 2.6.0, jsdom current | Unit and component tests with V8 coverage (lcov) for SonarQube Cloud |
 | `@playwright/test`, `@axe-core/playwright` | Playwright verified 1.66.0 | Browser end-to-end and accessibility checks |
 | `eslint`, `eslint-plugin-vue`, `typescript-eslint`, `eslint-config-prettier`, `prettier` | current | Lint and formatting |
 
@@ -37,6 +37,8 @@ Explicitly out of scope for v1 architecture: PWA, service worker, offline cache,
 ├── package.json              scripts and pinned packageManager (pnpm)
 ├── pnpm-lock.yaml            committed lockfile
 ├── docs/ (spec/, adr/, agents/)
+├── .github/workflows/ci.yml  CI: checks, coverage, e2e, SonarQube Cloud
+├── sonar-project.properties  SonarQube Cloud project key/org, lcov path, quality gate
 ├── e2e/                      Playwright specs
 ├── scripts/check-bundle-size.mjs
 ├── tests/
@@ -267,17 +269,19 @@ Beta caveats to carry into implementation: `@ui-sdk/*` APIs can change between b
 
 ## Testing strategy
 
-Use Vitest for unit and component tests and Playwright for browser behavior. Tests run against the production build where browser behavior matters.
+Testing follows Vue's official testing guide: Vitest for unit and component tests, `@vue/test-utils` as the official component mounting library (used instead of `@testing-library/vue`, which the Vue guide flags for async/Suspense components), and Playwright for browser E2E. Each Vue component gets its own spec file. jsdom is the Vitest DOM environment because #203 verified ui-sdk's documented jsdom stubs in it (Vue's recipe uses `happy-dom`; Vue Test Utils supports both). Tests run against the production build where browser behavior matters.
 
 - **Unit tests (`tests/unit/`)**: pure domain, data invariants, profile, and serializer tests in Node without Vue or DOM. Cover session and colour pruning rules, visibility and palette filtering, style suggestion tags, Same as nose merge and flag, progress model, and lexicon integrity (unique IDs, ordering, visibility metadata). Cover the note-generation verification expectations from `docs/spec/note-generation.md`: golden outputs for full, partial, classification-only, single-category, multi-category, duplicate-label, Tannin-hidden, contradiction, and faulty cases; determinism; serializer trailing newline and headings; filename and payload helpers; profile seam with a fake translator and a second stub profile.
 - **Component tests (`tests/component/`)**: Vue Test Utils in jsdom with `global.plugins: [i18n]`. Install the documented jsdom stubs in `tests/setup.ts` for `HTMLElement.prototype.showPopover`, `hidePopover`, and `Element.prototype.getAnimations`, plus a `matchMedia` stub for theme tests. Mount components that use `checkPattern` with `attachTo: document.body` and unmount in cleanup because `checkPattern` requires attached DOM. Assert roles, accessible names, `data-slot`/state attributes, emitted values, and i18n strings; do not assert generated IDs. Mock `src/platform/*` modules in Results and theme tests.
 - **Browser tests (`e2e/`)**: Playwright driving `vite preview` of the production build in Chromium with two projects: mobile touch viewport 390×844 and desktop 1280×800. Cover the complete wizard path, classification-only Results, skip/clear/back/edit flows, Start over confirmation and cancellation, colour-change prune notice pausing auto-advance, Tannin hidden for white and rosé, descriptor picker and Review picks, Same as nose, Copy/Download/Share payload identity (stub or grant clipboard and `navigator.share`), theme default/toggle/persistence/first-frame dark, focus moves and live-region announcements, keyboard radio behavior, reduced-motion behavior, progress named labels at container ≥600px, and no third-party network requests. Run accessibility scans and computed-style checks in both themes per the verification expectations in `docs/spec/design-system.md`.
 
+- **Coverage**: `pnpm test:coverage` runs Vitest with the V8 provider (`@vitest/coverage-v8` pinned in lockstep with the Vitest version), reporters `text` and `lcov`, `reportsDirectory: './coverage'`, and `include: ['src/**/*.{ts,vue}']`, producing `coverage/lcov.info` consumed by SonarQube Cloud. Unit and component tests feed the coverage report; Playwright e2e coverage is not part of it. SonarQube Cloud enforces the existing quality gate on new code (80% new-code coverage, A reliability/security/maintainability ratings, ≤3% duplicated lines, 100% security hotspots reviewed), so every feature ticket adds tests alongside its slice.
+
 Test commands and configs:
 
-- `vitest.config.ts` uses `defineConfig` from `vitest/config`, merges the Vite config, sets `environment: 'jsdom'`, `setupFiles: ['tests/setup.ts']`, includes `tests/unit/**/*.spec.ts` and `tests/component/**/*.spec.ts`, resolves `@`, and excludes `e2e`.
+- `vitest.config.ts` uses `defineConfig` from `vitest/config`, merges the Vite config, sets `environment: 'jsdom'`, `setupFiles: ['tests/setup.ts']`, includes `tests/unit/**/*.spec.ts` and `tests/component/**/*.spec.ts`, resolves `@`, excludes `e2e`, and configures the V8 coverage options above.
 - `playwright.config.ts` sets `testDir: './e2e'`, `baseURL: 'http://localhost:4173'`, `webServer` running `vite preview --port 4173` (CI builds first), retries 0 locally and 1 in CI, and the mobile and desktop projects above.
-- `pnpm test` runs Vitest once; `pnpm test:e2e` runs Playwright; `pnpm typecheck` runs `vue-tsc --noEmit`; all package scripts run through pnpm.
+- `pnpm test` runs Vitest once; `pnpm test:coverage` runs Vitest once with V8 coverage and writes `coverage/lcov.info`; `pnpm test:e2e` runs Playwright; `pnpm typecheck` runs `vue-tsc --noEmit`; all package scripts run through pnpm.
 
 ## Lint, formatting, and TypeScript conventions
 
@@ -287,15 +291,16 @@ Test commands and configs:
 - Prettier formats the repo with `{ "semi": false }` (double quotes, 2-space indent, trailing commas, default 80-column print width). `format:check` runs in CI; do not commit formatting violations.
 - Keep architecture rules enforceable in review: domain/profile files import no Vue, router, DOM, or i18n library; platform modules import no Vue, router, or i18n; UI text goes through `t()`; browser APIs stay in `src/platform/`; only `src/theme.ts` and `App.vue` touch theme preference storage.
 
-## CI and static hosting assumptions
+## CI, SonarQube Cloud, and static hosting assumptions
 
-Add `.github/workflows/ci.yml` on push and pull request with one Ubuntu job:
+`.github/workflows/ci.yml` runs on every pull request (`opened`, `synchronize`, `reopened`) and every push to `master`, with one Ubuntu job:
 
-1. `actions/checkout`, `pnpm/action-setup` (reads the pinned `packageManager`), `actions/setup-node` with `node-version-file: .nvmrc` and pnpm cache.
+1. `actions/checkout` with `fetch-depth: 0` (full history for Sonar blame), `pnpm/action-setup` (reads the pinned `packageManager`), `actions/setup-node` with `node-version-file: .nvmrc` and pnpm cache.
 2. `pnpm install --frozen-lockfile`.
-3. `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`.
+3. `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test:coverage` (writes `coverage/lcov.info`).
 4. `pnpm build`, then `node scripts/check-bundle-size.mjs` against the gzip budgets in the next section.
 5. `pnpm exec playwright install --with-deps chromium`, then `pnpm test:e2e` against the built `dist/`.
+6. SonarQube Cloud analysis with `SonarSource/sonarqube-scan-action@v8`, authenticated by the repository secret `SONAR_TOKEN` (`SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}`). The scanner reads `sonar-project.properties` at the repo root: `sonar.projectKey=marcelorodrigo_wine-tasting-notes`, `sonar.organization=marcelorodrigo`, `sonar.sources=src`, `sonar.tests=tests,e2e`, `sonar.javascript.lcov.reportPaths=coverage/lcov.info`, and `sonar.qualitygate.wait=true` so the step waits for the gate and fails the workflow when it fails. SonarQube Cloud analyses every PR with the Vitest lcov coverage attached and analyses every master push; the project already exists in the `marcelorodrigo` organization and `SONAR_TOKEN` is already configured as a repository secret. If `SONAR_TOKEN` is unavailable (for example a fork PR), skip only the Sonar step while tests, coverage, build, and e2e still run.
 
 The app deploys as static files in `dist/` to any HTTPS static host. Hash routing needs no rewrite or fallback rule. Set Vite `base` from a build-time `VITE_BASE_PATH` when hosting under a subpath. Serve `index.html` with no-cache and hashed assets under `assets/` with immutable caching; fonts and icons are bundled from the same origin. HTTPS is required for Clipboard and Web Share APIs. There is no server runtime, secret, or runtime environment variable; v1 adds no deploy workflow and assumes the owner or host publishes the CI build artifact.
 
