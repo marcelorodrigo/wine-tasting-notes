@@ -1,6 +1,6 @@
 # v1 wizard flow, screens, and results surface
 
-This spec locks the v1 tasting wizard flow, screen chrome, navigation, required and optional behaviour, aroma picker placement, hint layout, results surface, and accessibility conventions. It implements the domain model from `GLOSSARY.md`, ADR-0001, and ADR-0002, and the disclaimer rules from #205. Exact prompt copy, error copy, and visual tokens remain with the design system (#209), architecture (#210), note generation (#208), and final assembly (#211).
+This spec locks the v1 tasting wizard flow, screen chrome, navigation, required and optional behaviour, aroma picker placement, hint layout, results surface, and accessibility conventions. It implements the domain model from `GLOSSARY.md`, ADR-0001, and ADR-0002, the disclaimer rules from #205, and the note generation/export rules in `docs/spec/note-generation.md` (#208). Exact prompt copy, error copy, and visual tokens remain with the design system (#209), architecture (#210), and final assembly (#211).
 
 Prototype that settled the chrome: branch `prototype/wizard-flow`, file `prototype/wizard-flow.html`, commit `1520e33`. Variant A, "Stacked header", won. The prototype's dashed harness strip, floating variant switcher, placeholder wheel, and stub content are prototype-only and are not product requirements.
 
@@ -146,7 +146,7 @@ Conclusions has one Question: Conclusions → Quality level, a single-select scr
 - Selecting `hazy` in Clarity or `unclean` in Condition never changes Conclusions → Quality level or any other answer.
 - Selecting `faulty` in Conclusions only records the quality answer. No warning banners, extra prompts, or section changes appear.
 - The `faulty?` hint stays attached to `hazy` and `unclean` as a study cue and never appears in the Tasting note.
-- Output phrasing for faulty or conflicting answers belongs to #208.
+- Output phrasing for faulty or conflicting answers is locked in `docs/spec/note-generation.md`: answers print as recorded with no contradiction commentary; quality `faulty` renders as `The wine is faulty.`
 
 ## Always-visible inline hints
 
@@ -165,8 +165,8 @@ Results is a dedicated screen after Conclusions with its own top bar containing 
 
 ### Note display
 
-- The generated Tasting note renders as a structured, read-only card with the classification header, uppercase Section headings, and prose blocks from ADR-0002. The card renders the Markdown structure visually; it does not show raw Markdown markers or an editable text area.
-- v1 shows no profile selector, profile switcher, or profile badge. The single default Note profile is used; the profile seam remains internal for #208 and future profiles.
+- The generated Tasting note renders as a structured, read-only card with the classification header, uppercase Section headings, and narrative prose blocks from ADR-0002 and `docs/spec/note-generation.md`. The card renders the Markdown structure visually; it does not show raw Markdown markers or an editable text area.
+- v1 shows no profile selector, profile switcher, or profile badge. The single default Note profile (`structured`) is used; the profile seam remains internal for future profiles.
 - Unanswered fields and empty Sections are omitted per ADR-0002.
 - Classification-only partial state: if the taster reaches Results with only Classification answered, the card shows the classification header only. A muted prompt below the card invites editing answers for more detail (for example "Only the classification is set. Edit answers to add more detail."; final i18n copy belongs to the copy deliverable). Copy, Download, and Share remain enabled. Do not show an empty state or block Results.
 - The legal disclaimer from `LegalDisclaimer.vue` (`legal.disclaimer` key) renders in the Results page footer below the actions per #205, always visible as plain text. Generated output does not include the disclaimer.
@@ -179,11 +179,11 @@ Actions sit below the note card in this order:
 2. `Download .md`.
 3. `Share`.
 
-Copy, Download, and Share all emit the same Markdown string generated from the Tasting session. Download saves that string as a `.md` file. Exact Markdown syntax, heading levels, sentence templates, and filename convention belong to #208. This Markdown export updates the plain-text wording noted in ADR-0002; see that ADR's export note.
+Copy, Download, and Share all emit the same Markdown string produced by the single serializer defined in `docs/spec/note-generation.md`: `# <style> · <colour>`, `##` uppercase section headings, narrative prose blocks, and one trailing newline. Download saves that string as `tasting-note-<styleId>-<colourId>.md` using stable ASCII IDs (for example `tasting-note-still-red.md`).
 
-- `Copy` uses the Clipboard API with a legacy copy fallback. Success and failure are announced with ui-sdk `Toast` and/or an inline polite status; the button uses ui-sdk `Button` pending and async states.
-- `Download .md` triggers a client-side file download of the Markdown note.
-- `Share` is rendered only when `navigator.share` is available. When available, it opens the native share sheet with the Markdown note text. If `navigator.share` rejects for a reason other than the user cancelling (for example `AbortError`), fall back to copying the note to the clipboard and announce that fallback. When `navigator.share` is unsupported, omit the Share button because Copy already provides the fallback.
+- `Copy` uses the Clipboard API with a legacy copy fallback and writes the exact export string. Success and failure are announced with ui-sdk `Toast` and/or an inline polite status; the button uses ui-sdk `Button` pending and async states.
+- `Download .md` triggers a client-side file download of the Markdown note with the ID-based filename above.
+- `Share` is rendered only when `navigator.share` is available. When available, it calls `navigator.share({ text: markdown })` with only `text` — no title, URL, or files — and the Markdown note text is identical to the clipboard/download payload. If `navigator.share` rejects for a reason other than the user cancelling (for example `AbortError`), fall back to copying the note to the clipboard and announce that fallback. When `navigator.share` is unsupported, omit the Share button because Copy already provides the fallback.
 - Secondary actions `Edit answers` and `Start over` sit below the output actions as described in Navigation. `Start over` opens the same confirmation dialog.
 
 ## Theme toggle
@@ -223,7 +223,7 @@ Use `@ui-sdk/vue` entry imports for components before building custom UI. Import
 
 ## Owned elsewhere and deferred items
 
-- #208: exact Markdown syntax, filename convention, share text format, note sentence templates, profile contract, and faulty-answer phrasing. Reconcile the Markdown export wording in ADR-0002.
+- #208 locked: exact Markdown syntax, filename convention, share text format, note sentence templates, profile contract, and faulty-answer phrasing in `docs/spec/note-generation.md`; ADR-0002 updated.
 - #209: design tokens, typography, spacing, radii, shadows, motion details, component visual specs, and homepage visual direction.
 - #210: routing, state management, folder layout, i18n key structure, theme bootstrap and persistence plumbing, testing, and CI.
 - Full hint copy authoring and review: separate content deliverable per #206.
