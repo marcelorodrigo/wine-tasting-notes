@@ -6,3 +6,5 @@ test-results
 pnpm-lock.yaml
 .agents
 skills-lock.json
+docs/
+GLOSSARY.md

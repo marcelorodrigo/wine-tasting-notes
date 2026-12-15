@@ -4,15 +4,15 @@ v1 is a mobile-first, client-side wine tasting notes SPA: a guided Level 2 tasti
 
 ## Spec documents
 
-| Document                                     | What it locks                                                                                                                                                                                               |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`product.md`](./product.md)                 | Product definition, core journey, v1 scope, explicit boundaries, naming rule and disclaimer, definition of done                                                                                             |
-| [`domain.md`](./domain.md)                   | Level 2 fields, scales, options, shared lexicon data and stable IDs, visibility/filtering, clearing rules, Same as nose, hint metadata                                                                      |
-| [`flow.md`](./flow.md)                       | Screen inventory/order, Variant A chrome, progress indicator, navigation/editing/restart, B1 auto-advance, picker placement, prune-notice state, Results surface, accessibility/motion                      |
-| [`note-generation.md`](./note-generation.md) | Default `structured` profile and seam, sentence templates, descriptor ordering/grouping/collapse, Markdown serialization, filename, export/share rules                                                      |
-| [`design-system.md`](./design-system.md)     | Tokens and CSS wiring, theme strategy, colour/typography/layout/radii/shadows, motion, component visuals, Home direction, verification expectations                                                         |
-| [`copy.md`](./copy.md)                       | Locked English UI copy and `vue-i18n` keys (`common.*`, `home.*`, `wizard.*`, static metadata), feedback and edge-state copy                                                                                |
-| [`architecture.md`](./architecture.md)       | Stack and versions, project structure, data/domain boundaries, store, routing, theme bootstrap, i18n key tree, ui-sdk setup, browser adapters, testing, lint, CI, hosting, performance/accessibility checks |
+| Document | What it locks |
+| --- | --- |
+| [`product.md`](./product.md) | Product definition, core journey, v1 scope, explicit boundaries, naming rule and disclaimer, definition of done |
+| [`domain.md`](./domain.md) | Level 2 fields, scales, options, shared lexicon data and stable IDs, visibility/filtering, clearing rules, Same as nose, hint metadata |
+| [`flow.md`](./flow.md) | Screen inventory/order, Variant A chrome, progress indicator, navigation/editing/restart, B1 auto-advance, picker placement, prune-notice state, Results surface, accessibility/motion |
+| [`note-generation.md`](./note-generation.md) | Default `structured` profile and seam, sentence templates, descriptor ordering/grouping/collapse, Markdown serialization, filename, export/share rules |
+| [`design-system.md`](./design-system.md) | Tokens and CSS wiring, theme strategy, colour/typography/layout/radii/shadows, motion, component visuals, Home direction, verification expectations |
+| [`copy.md`](./copy.md) | Locked English UI copy and `vue-i18n` keys (`common.*`, `home.*`, `wizard.*`, static metadata), feedback and edge-state copy |
+| [`architecture.md`](./architecture.md) | Stack and versions, project structure, data/domain boundaries, store, routing, theme bootstrap, i18n key tree, ui-sdk setup, browser adapters, testing, lint, CI, hosting, performance/accessibility checks |
 
 **Domain vocabulary:** [`GLOSSARY.md`](../../GLOSSARY.md).
 
@@ -32,31 +32,31 @@ v1 is a mobile-first, client-side wine tasting notes SPA: a guided Level 2 tasti
 
 Standalone build-ready issues (not `wayfinder:*` tickets), in dependency order. Blocking edges use GitHub native issue dependencies.
 
-| Issue                                                                   | Title                                                                       | Blocked by       | Label             |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------- | ----------------- |
-| [#216](https://github.com/marcelorodrigo/wine-tasting-notes/issues/216) | Build: foundation scaffold, tooling, and CI                                 | —                | `ready-for-agent` |
-| [#217](https://github.com/marcelorodrigo/wine-tasting-notes/issues/217) | Build: design system tokens, theme bootstrap, and Home screen               | #216             | `ready-for-agent` |
-| [#218](https://github.com/marcelorodrigo/wine-tasting-notes/issues/218) | Build: Level 2 domain data, rules engine, and note profile                  | #216             | `ready-for-agent` |
-| [#219](https://github.com/marcelorodrigo/wine-tasting-notes/issues/219) | Build: wizard shell, navigation, and classification screens                 | #217, #218       | `ready-for-agent` |
-| [#220](https://github.com/marcelorodrigo/wine-tasting-notes/issues/220) | Build: single-select tasting field screens                                  | #219             | `ready-for-agent` |
-| [#221](https://github.com/marcelorodrigo/wine-tasting-notes/issues/221) | Build: aroma picker and Same as nose                                        | #219             | `ready-for-agent` |
-| [#222](https://github.com/marcelorodrigo/wine-tasting-notes/issues/222) | Build: Results screen and output actions                                    | #217, #218, #219 | `ready-for-agent` |
-| [#223](https://github.com/marcelorodrigo/wine-tasting-notes/issues/223) | Content: Level 2 study hints for fields, options, clusters, and descriptors | #218             | `ready-for-human` |
-| [#224](https://github.com/marcelorodrigo/wine-tasting-notes/issues/224) | Verify: v1 end-to-end acceptance, accessibility, and naming-rule audit      | #217–#223        | `ready-for-agent` |
+| Issue | Title | Blocked by | Label |
+| --- | --- | --- | --- |
+| [#216](https://github.com/marcelorodrigo/wine-tasting-notes/issues/216) | Build: foundation scaffold, tooling, and CI | — | `ready-for-agent` |
+| [#217](https://github.com/marcelorodrigo/wine-tasting-notes/issues/217) | Build: design system tokens, theme bootstrap, and Home screen | #216 | `ready-for-agent` |
+| [#218](https://github.com/marcelorodrigo/wine-tasting-notes/issues/218) | Build: Level 2 domain data, rules engine, and note profile | #216 | `ready-for-agent` |
+| [#219](https://github.com/marcelorodrigo/wine-tasting-notes/issues/219) | Build: wizard shell, navigation, and classification screens | #217, #218 | `ready-for-agent` |
+| [#220](https://github.com/marcelorodrigo/wine-tasting-notes/issues/220) | Build: single-select tasting field screens | #219 | `ready-for-agent` |
+| [#221](https://github.com/marcelorodrigo/wine-tasting-notes/issues/221) | Build: aroma picker and Same as nose | #219 | `ready-for-agent` |
+| [#222](https://github.com/marcelorodrigo/wine-tasting-notes/issues/222) | Build: Results screen and output actions | #217, #218, #219 | `ready-for-agent` |
+| [#223](https://github.com/marcelorodrigo/wine-tasting-notes/issues/223) | Content: Level 2 study hints for fields, options, clusters, and descriptors | #218 | `ready-for-human` |
+| [#224](https://github.com/marcelorodrigo/wine-tasting-notes/issues/224) | Verify: v1 end-to-end acceptance, accessibility, and naming-rule audit | #217–#223 | `ready-for-agent` |
 
 ### Required areas → tickets
 
-| Area               | Covered by                                                                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Foundation         | #216 (scaffold, tooling, test/CI setup, ui-sdk setup)                                                                                                                                            |
-| Domain data/engine | #218 (fields/lexicon data, visibility/session rules, profile, serializer), #223 (hint copy)                                                                                                      |
-| Design system      | #217 (tokens, theme wiring, Home visuals, shared `ThemeToggle`/`LegalDisclaimer`/`StartOverDialog`) + component specs implemented in #219–#222                                                   |
-| Wizard steps       | #219 (chrome, progress, classification, prune notice), #220 (13 single-select screens)                                                                                                           |
-| Aroma picker       | #221 (wheel, cluster sheet, Review picks, `Same as nose`)                                                                                                                                        |
-| Results/actions    | #222 (note card, Copy/Download/Share and fallbacks, Edit/Start over)                                                                                                                             |
-| i18n               | #216 (vue-i18n instance, namespace layout, translator adapter), per-feature locked keys in #217–#222, #224 (key-completeness audit)                                                              |
-| Tests/CI           | #216 (Vitest, V8 coverage to lcov, Playwright, bundle budgets, GitHub Actions on PRs and master, SonarQube Cloud scan with quality gate), per-ticket test expectations, #224 (full verification) |
-| Final verification | #224 (e2e, axe/computed styles, copy/i18n audit, naming-rule audit, acceptance)                                                                                                                  |
+| Area | Covered by |
+| --- | --- |
+| Foundation | #216 (scaffold, tooling, test/CI setup, ui-sdk setup) |
+| Domain data/engine | #218 (fields/lexicon data, visibility/session rules, profile, serializer), #223 (hint copy) |
+| Design system | #217 (tokens, theme wiring, Home visuals, shared `ThemeToggle`/`LegalDisclaimer`/`StartOverDialog`) + component specs implemented in #219–#222 |
+| Wizard steps | #219 (chrome, progress, classification, prune notice), #220 (13 single-select screens) |
+| Aroma picker | #221 (wheel, cluster sheet, Review picks, `Same as nose`) |
+| Results/actions | #222 (note card, Copy/Download/Share and fallbacks, Edit/Start over) |
+| i18n | #216 (vue-i18n instance, namespace layout, translator adapter), per-feature locked keys in #217–#222, #224 (key-completeness audit) |
+| Tests/CI | #216 (Vitest, V8 coverage to lcov, Playwright, bundle budgets, GitHub Actions on PRs and master, SonarQube Cloud scan with quality gate), per-ticket test expectations, #224 (full verification) |
+| Final verification | #224 (e2e, axe/computed styles, copy/i18n audit, naming-rule audit, acceptance) |
 
 ## Naming-rule audit
 

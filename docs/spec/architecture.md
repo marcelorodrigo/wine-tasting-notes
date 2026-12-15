@@ -8,20 +8,20 @@ The app is a client-side static single-page application built with Vite, Vue 3.5
 
 Verified baseline versions from research #203 (use these for the foundation build; pin `@ui-sdk/*` exactly and commit the lockfile for the rest):
 
-| Package                                                                                  | Version                                                                                       | Role                                                                 |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `vue`                                                                                    | `^3.5` (verified 3.5.47)                                                                      | UI framework, required by ui-sdk                                     |
-| `vue-router`                                                                             | current stable                                                                                | Three-route SPA router                                               |
-| `vue-i18n`                                                                               | `^11` (verified 11.5.0)                                                                       | Message lookup, English-only v1                                      |
-| `@ui-sdk/vue`                                                                            | `0.1.0-beta.25` exact                                                                         | Headless component primitives                                        |
-| `@ui-sdk/core`                                                                           | `0.1.0-beta.25` exact                                                                         | CSS layers, web.css defaults, preferences, testing helpers           |
-| `tailwindcss` + `@tailwindcss/vite`                                                      | `^4` (verified 4.3.5)                                                                         | Tokens, utilities, global CSS pipeline                               |
-| `vite` + `@vitejs/plugin-vue`                                                            | Vite `^8` (verified 8.4.3), plugin 6.1.1                                                      | Build and dev server                                                 |
-| `typescript` + `vue-tsc`                                                                 | TypeScript `^6.0` (verified 6.0.3), vue-tsc 3.4.1                                             | Strict type checking                                                 |
-| `@fontsource-variable/playfair-display`, `@fontsource-variable/public-sans`              | current                                                                                       | Self-hosted fonts, or equivalent bundled woff2 files                 |
-| `vitest`, `@vitest/coverage-v8`, `@vue/test-utils`, `jsdom`                              | Vitest verified 5.1.2, matching `@vitest/coverage-v8`, `@vue/test-utils` 2.6.0, jsdom current | Unit and component tests with V8 coverage (lcov) for SonarQube Cloud |
-| `@playwright/test`, `@axe-core/playwright`                                               | Playwright verified 1.66.0                                                                    | Browser end-to-end and accessibility checks                          |
-| `eslint`, `eslint-plugin-vue`, `typescript-eslint`, `eslint-config-prettier`, `prettier` | current                                                                                       | Lint and formatting                                                  |
+| Package | Version | Role |
+| --- | --- | --- |
+| `vue` | `^3.5` (verified 3.5.47) | UI framework, required by ui-sdk |
+| `vue-router` | current stable | Three-route SPA router |
+| `vue-i18n` | `^11` (verified 11.5.0) | Message lookup, English-only v1 |
+| `@ui-sdk/vue` | `0.1.0-beta.25` exact | Headless component primitives |
+| `@ui-sdk/core` | `0.1.0-beta.25` exact | CSS layers, web.css defaults, preferences, testing helpers |
+| `tailwindcss` + `@tailwindcss/vite` | `^4` (verified 4.3.5) | Tokens, utilities, global CSS pipeline |
+| `vite` + `@vitejs/plugin-vue` | Vite `^8` (verified 8.4.3), plugin 6.1.1 | Build and dev server |
+| `typescript` + `vue-tsc` | TypeScript `^6.0` (verified 6.0.3), vue-tsc 3.4.1 | Strict type checking |
+| `@fontsource-variable/playfair-display`, `@fontsource-variable/public-sans` | current | Self-hosted fonts, or equivalent bundled woff2 files |
+| `vitest`, `@vitest/coverage-v8`, `@vue/test-utils`, `jsdom` | Vitest verified 5.1.2, matching `@vitest/coverage-v8`, `@vue/test-utils` 2.6.0, jsdom current | Unit and component tests with V8 coverage (lcov) for SonarQube Cloud |
+| `@playwright/test`, `@axe-core/playwright` | Playwright verified 1.66.0 | Browser end-to-end and accessibility checks |
+| `eslint`, `eslint-plugin-vue`, `typescript-eslint`, `eslint-config-prettier`, `prettier` | current | Lint and formatting |
 
 Use Node 26 pinned in `.nvmrc` and pnpm 12 with a committed `pnpm-lock.yaml` and a `packageManager` field in `package.json` pinning pnpm. Do not loosen a release-age policy to install a blocked ui-sdk version; stop and ask the owner.
 
@@ -130,12 +130,12 @@ type FieldAnswer =
   | { fieldId: SingleSelectFieldId; optionId: string | null }
   | { fieldId: DescriptorFieldId; descriptorIds: DescriptorId[] }
 
-type StepId = "classification.style" | "classification.colour" | FieldId
+type StepId = 'classification.style' | 'classification.colour' | FieldId
 
 interface TastingStoreState {
   session: TastingSession
   step: StepId
-  direction: "forward" | "back"
+  direction: 'forward' | 'back'
   pruneNotice: PruneSummary | null
 }
 ```
@@ -158,11 +158,11 @@ Session state is memory-only. Do not write it to `localStorage`, `sessionStorage
 
 Use Vue Router with `createWebHashHistory()`. Hash routing works on any static host without server rewrite rules, and v1 has no shareable URL links.
 
-| Path        | Name      | View          | Behaviour                                                                                  |
-| ----------- | --------- | ------------- | ------------------------------------------------------------------------------------------ |
-| `#/`        | `home`    | `HomeView`    | Entering Home resets the Tasting session, matching Back from Wine style.                   |
+| Path | Name | View | Behaviour |
+| --- | --- | --- | --- |
+| `#/` | `home` | `HomeView` | Entering Home resets the Tasting session, matching Back from Wine style. |
 | `#/tasting` | `tasting` | `TastingView` | Renders the question screen for `store.state.step`; an empty session starts at Wine style. |
-| `#/results` | `results` | `ResultsView` | Requires both classification values; otherwise redirect to `home`.                         |
+| `#/results` | `results` | `ResultsView` | Requires both classification values; otherwise redirect to `home`. |
 
 - All in-app route transitions use `router.replace`, so browser history never encodes wizard steps. The wizard's linear Back and Next actions update `store.state.step`; only crossing between Home, Tasting, and Results changes the route. Browser Back and refresh therefore leave or restart the memory-only session instead of restoring partial wizard history.
 - Refreshing on `#/tasting` creates an empty session and shows Wine style. Refreshing on `#/results` redirects to Home because classification is missing.
@@ -206,17 +206,17 @@ Exact key rules for stable-ID content:
 
 Profile message keys (exact, from `docs/spec/note-generation.md`):
 
-| Purpose                   | Key                                                                                                                                                                        |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Classification title body | `note.title` with `{style}` and `{colour}` (`{style} · {colour}`)                                                                                                          |
-| Section headings          | `note.sections.appearance`, `.nose`, `.palate`, `.conclusions` (uppercase in English messages)                                                                             |
-| List connectors           | `note.list.two` (`{a} and {b}`), `note.list.separator` (`, `)                                                                                                              |
-| Descriptor category group | `note.descriptors.groupWithCategory` (`{descriptors} ({category})`), `note.descriptors.groupSeparator` (`; `)                                                              |
-| Appearance templates      | `note.appearance.clarityIntensityColour`, `.clarityIntensity`, `.clarityColour`, `.intensityColour`, `.clarityOnly`, `.intensityOnly`, `.colourOnly`                       |
-| Nose templates            | `note.nose.conditionIntensityDescriptors`, `.conditionIntensity`, `.conditionDescriptors`, `.conditionOnly`, `.intensityDescriptors`, `.intensityOnly`, `.descriptorsOnly` |
-| Palate clause forms       | `note.palate.clauses.acidity` (`{acidity} acidity`), `.tannin`, `.alcohol`, `.body`                                                                                        |
-| Palate sentence templates | `note.palate.sweetnessWithStructural`, `.structuralOnly`, `.sweetnessOnly`, `.flavourIntensityDescriptors`, `.flavourIntensityOnly`, `.flavourDescriptorsOnly`, `.finish`  |
-| Conclusions templates     | `note.conclusions.quality` (`{quality}`), `note.conclusions.faulty`                                                                                                        |
+| Purpose | Key |
+| --- | --- |
+| Classification title body | `note.title` with `{style}` and `{colour}` (`{style} · {colour}`) |
+| Section headings | `note.sections.appearance`, `.nose`, `.palate`, `.conclusions` (uppercase in English messages) |
+| List connectors | `note.list.two` (`{a} and {b}`), `note.list.separator` (`, `) |
+| Descriptor category group | `note.descriptors.groupWithCategory` (`{descriptors} ({category})`), `note.descriptors.groupSeparator` (`; `) |
+| Appearance templates | `note.appearance.clarityIntensityColour`, `.clarityIntensity`, `.clarityColour`, `.intensityColour`, `.clarityOnly`, `.intensityOnly`, `.colourOnly` |
+| Nose templates | `note.nose.conditionIntensityDescriptors`, `.conditionIntensity`, `.conditionDescriptors`, `.conditionOnly`, `.intensityDescriptors`, `.intensityOnly`, `.descriptorsOnly` |
+| Palate clause forms | `note.palate.clauses.acidity` (`{acidity} acidity`), `.tannin`, `.alcohol`, `.body` |
+| Palate sentence templates | `note.palate.sweetnessWithStructural`, `.structuralOnly`, `.sweetnessOnly`, `.flavourIntensityDescriptors`, `.flavourIntensityOnly`, `.flavourDescriptorsOnly`, `.finish` |
+| Conclusions templates | `note.conclusions.quality` (`{quality}`), `note.conclusions.faulty` |
 
 The profile builds descriptor lists with `note.list.two` and `note.list.separator`, joins category groups with `note.descriptors.groupWithCategory` and `note.descriptors.groupSeparator` only when picks span more than one category, and prefixes the serialized Markdown title with `# ` in `formatTastingNoteMarkdown`. Counts that affect grammar use `vue-i18n` plural messages with a `count` parameter.
 
@@ -240,18 +240,18 @@ Setup steps for the foundation implementation ticket:
 
 Component choices and fallbacks:
 
-| Need                                                          | Choice                                                                                                                                      | Fallback or custom part                                                                                                                 |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Single-select option cards                                    | `FieldSet`, `FieldLegend`, `Field`, `FieldLabel`, `FieldDescription`, `RadioGroup`, `Radio`, no `RadioIndicator`                            | Card visuals and selected state via tokens and CSS. No custom radio semantics.                                                          |
-| Descriptor multi-select cards                                 | `ToggleGroup multiple` + `Toggle` with clue text in rendered content                                                                        | `CheckboxGroup` only if toggle semantics fail testing; flow #207 locks `aria-pressed` toggles.                                          |
-| Descriptor wheel                                              | Custom SVG and button markup following ui-sdk custom-component guidance                                                                     | No shipped primitive covers the radial wheel.                                                                                           |
-| Sheets (cluster and Review picks)                             | `Dialog`, `DialogBackdrop`, `DialogContent`, `DialogTitle`, `DialogClose` with `presentation="auto"`                                        | Use `presentation="sheet"` if `auto` changes presentation unexpectedly; sheet/scrim motion CSS comes from `docs/spec/design-system.md`. |
-| Progress indicator                                            | `Progress`, `ProgressLabel`, `ProgressTrack`, `ProgressIndicator` with `get-value-label`, localized `locale`/`format`, and `w-full min-w-0` | Five-segment visual overlay is custom app markup/tokens.                                                                                |
-| Buttons and icon controls                                     | `Button` from `@ui-sdk/vue/button` for every button, including async Copy/Download/Share                                                    | None. Keep `h-auto min-h-11` or `min-h-12`; `size-11` for icon-only buttons.                                                            |
-| Theme toggle                                                  | `Button` icon control with action-oriented `aria-label` plus `createColorScheme`/`Preferences`                                              | `Toggle` if state semantics are preferred; keep the 44px target and class bridge.                                                       |
-| Start over confirmation                                       | `AlertDialog` component in `StartOverDialog.vue`                                                                                            | `createConfirm` via `OverlayHost` if global confirm management is preferred.                                                            |
-| Copy/download/share feedback                                  | `ToastRegion` once at app root with `toast` singleton; localized `aria-label`                                                               | Inline polite status may accompany or replace a toast if ui-sdk toast fails in a browser.                                               |
-| Legal disclaimer, prune notice, note card, theme class bridge | Custom app markup styled with tokens                                                                                                        | No shipped primitive matches these; they stay plain semantic HTML.                                                                      |
+| Need | Choice | Fallback or custom part |
+| --- | --- | --- |
+| Single-select option cards | `FieldSet`, `FieldLegend`, `Field`, `FieldLabel`, `FieldDescription`, `RadioGroup`, `Radio`, no `RadioIndicator` | Card visuals and selected state via tokens and CSS. No custom radio semantics. |
+| Descriptor multi-select cards | `ToggleGroup multiple` + `Toggle` with clue text in rendered content | `CheckboxGroup` only if toggle semantics fail testing; flow #207 locks `aria-pressed` toggles. |
+| Descriptor wheel | Custom SVG and button markup following ui-sdk custom-component guidance | No shipped primitive covers the radial wheel. |
+| Sheets (cluster and Review picks) | `Dialog`, `DialogBackdrop`, `DialogContent`, `DialogTitle`, `DialogClose` with `presentation="auto"` | Use `presentation="sheet"` if `auto` changes presentation unexpectedly; sheet/scrim motion CSS comes from `docs/spec/design-system.md`. |
+| Progress indicator | `Progress`, `ProgressLabel`, `ProgressTrack`, `ProgressIndicator` with `get-value-label`, localized `locale`/`format`, and `w-full min-w-0` | Five-segment visual overlay is custom app markup/tokens. |
+| Buttons and icon controls | `Button` from `@ui-sdk/vue/button` for every button, including async Copy/Download/Share | None. Keep `h-auto min-h-11` or `min-h-12`; `size-11` for icon-only buttons. |
+| Theme toggle | `Button` icon control with action-oriented `aria-label` plus `createColorScheme`/`Preferences` | `Toggle` if state semantics are preferred; keep the 44px target and class bridge. |
+| Start over confirmation | `AlertDialog` component in `StartOverDialog.vue` | `createConfirm` via `OverlayHost` if global confirm management is preferred. |
+| Copy/download/share feedback | `ToastRegion` once at app root with `toast` singleton; localized `aria-label` | Inline polite status may accompany or replace a toast if ui-sdk toast fails in a browser. |
+| Legal disclaimer, prune notice, note card, theme class bridge | Custom app markup styled with tokens | No shipped primitive matches these; they stay plain semantic HTML. |
 
 Beta caveats to carry into implementation: `@ui-sdk/*` APIs can change between betas; keep both packages in exact lockstep and re-read the package docs after any upgrade. Do not try to override `web.css` from `@layer ui-sdk`; use unlayered CSS or Tailwind utilities. `data-slot` is reserved for ui-sdk parts. `web.css` sets 32px controls and a 12rem minimum progress width, so pass the sizing classes from the design-system spec. Some ui-sdk parts set inline style attributes; verify against the actual CSP if one is introduced.
 
@@ -259,11 +259,11 @@ Beta caveats to carry into implementation: `@ui-sdk/*` APIs can change between b
 
 `ResultsView` computes the `TastingNoteDocument` once with the default profile, serializes it once with `formatTastingNoteMarkdown`, and passes that exact string and `tastingNoteFilename(session)` to `useNoteActions` and the platform adapters. Copy, Download, and Share never re-serialize or alter the payload.
 
-| Action   | Module                      | Contract and fallback                                                                                                                                                                                                                                                                              |
-| -------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Copy     | `src/platform/clipboard.ts` | `copyText(text)` calls `navigator.clipboard.writeText` when available, else falls back to a temporary textarea plus `document.execCommand('copy')`. Resolve on success; reject if both paths fail.                                                                                                 |
-| Download | `src/platform/download.ts`  | `downloadTextFile(text, filename)` creates a `text/markdown;charset=utf-8` Blob, object URL, temporary anchor with `download`, clicks it, and revokes the URL.                                                                                                                                     |
-| Share    | `src/platform/share.ts`     | `isShareSupported()` checks `typeof navigator.share === 'function'`; `shareText(text)` calls `navigator.share({ text })` with only `text`. Treat `AbortError` as user cancellation with no fallback; any other rejection propagates so `useNoteActions` copies instead and announces the fallback. |
+| Action | Module | Contract and fallback |
+| --- | --- | --- |
+| Copy | `src/platform/clipboard.ts` | `copyText(text)` calls `navigator.clipboard.writeText` when available, else falls back to a temporary textarea plus `document.execCommand('copy')`. Resolve on success; reject if both paths fail. |
+| Download | `src/platform/download.ts` | `downloadTextFile(text, filename)` creates a `text/markdown;charset=utf-8` Blob, object URL, temporary anchor with `download`, clicks it, and revokes the URL. |
+| Share | `src/platform/share.ts` | `isShareSupported()` checks `typeof navigator.share === 'function'`; `shareText(text)` calls `navigator.share({ text })` with only `text`. Treat `AbortError` as user cancellation with no fallback; any other rejection propagates so `useNoteActions` copies instead and announces the fallback. |
 
 `useNoteActions` owns UI state and feedback: pending/async states through ui-sdk `Button`, localized success and failure messages through `ToastRegion`/inline polite status, and the Share fallback sequence. Feature-detect Share when Results renders and omit the button when unsupported. Platform modules do not import Vue, the store, router, or i18n, and their failures propagate as rejected promises to the composable.
 

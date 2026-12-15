@@ -34,13 +34,13 @@ Field visibility:
 
 Lexicon filtering by wine colour:
 
-| Cluster                                | White  | Rosé   | Red    |
-| -------------------------------------- | ------ | ------ | ------ |
-| Primary — Red fruit                    | Hidden | Shown  | Shown  |
-| Primary — Black fruit                  | Hidden | Hidden | Shown  |
-| Tertiary — Red wine                    | Hidden | Hidden | Shown  |
-| Tertiary — White wine                  | Shown  | Shown  | Hidden |
-| Tertiary — Deliberately oxidised wines | Shown  | Shown  | Shown  |
+| Cluster | White | Rosé | Red |
+| --- | --- | --- | --- |
+| Primary — Red fruit | Hidden | Shown | Shown |
+| Primary — Black fruit | Hidden | Hidden | Shown |
+| Tertiary — Red wine | Hidden | Hidden | Shown |
+| Tertiary — White wine | Shown | Shown | Hidden |
+| Tertiary — Deliberately oxidised wines | Shown | Shown | Shown |
 
 All other Primary and Secondary clusters are shown for every colour. The same filters apply to both Nose → Aroma characteristics and Palate → Flavour characteristics.
 

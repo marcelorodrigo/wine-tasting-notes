@@ -13,23 +13,23 @@ The default profile uses concise narrative prose ("Variant B" from the #208 gril
 
 ```ts
 interface NoteProfile {
-  id: "structured"
+  id: 'structured'
   generate(input: NoteProfileInput): TastingNoteDocument
 }
 
 interface NoteProfileInput {
-  session: TastingSession // Classification + ID-keyed answers from ADR-0001
-  lexicon: Lexicon // Shared content module: IDs, order, label keys
-  t: MessageTranslator // vue-i18n translator bound to the active locale
-  locale: string // Locale used for locale-sensitive formatting
+  session: TastingSession      // Classification + ID-keyed answers from ADR-0001
+  lexicon: Lexicon             // Shared content module: IDs, order, label keys
+  t: MessageTranslator         // vue-i18n translator bound to the active locale
+  locale: string               // Locale used for locale-sensitive formatting
 }
 
 interface TastingNoteDocument {
-  title: string // Classification header without Markdown syntax
+  title: string                // Classification header without Markdown syntax
   sections: Array<{
     id: SectionId
-    heading: string // Localized section heading (uppercase in English)
-    body: string // Prose block for the section
+    heading: string            // Localized section heading (uppercase in English)
+    body: string               // Prose block for the section
   }>
 }
 ```
@@ -60,29 +60,29 @@ Sections and fields are emitted in fixed order: Appearance (Clarity → Intensit
 
 ### Appearance
 
-| Answered fields              | Template                                                    |
-| ---------------------------- | ----------------------------------------------------------- |
+| Answered fields | Template |
+| --- | --- |
 | Clarity + Intensity + Colour | `The wine is {clarity} with a {intensity} {colour} colour.` |
-| Clarity + Intensity          | `The wine is {clarity} with {intensity} intensity.`         |
-| Clarity + Colour             | `The wine is {clarity} with a {colour} colour.`             |
-| Intensity + Colour           | `The wine shows a {intensity} {colour} colour.`             |
-| Clarity only                 | `The wine is {clarity}.`                                    |
-| Intensity only               | `The wine has {intensity} intensity.`                       |
-| Colour only                  | `The wine has a {colour} colour.`                           |
+| Clarity + Intensity | `The wine is {clarity} with {intensity} intensity.` |
+| Clarity + Colour | `The wine is {clarity} with a {colour} colour.` |
+| Intensity + Colour | `The wine shows a {intensity} {colour} colour.` |
+| Clarity only | `The wine is {clarity}.` |
+| Intensity only | `The wine has {intensity} intensity.` |
+| Colour only | `The wine has a {colour} colour.` |
 
 Examples: `The wine is clear with a deep ruby colour.` / `The wine is hazy with a medium lemon-green colour.` / `The wine is clear.`
 
 ### Nose
 
-| Answered fields                           | Template                                                                     |
-| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| Answered fields | Template |
+| --- | --- |
 | Condition + Intensity + Aroma descriptors | `The nose is {condition} with {intensity} intensity, showing {descriptors}.` |
-| Condition + Intensity                     | `The nose is {condition} with {intensity} intensity.`                        |
-| Condition + Aroma descriptors             | `The nose is {condition}, showing {descriptors}.`                            |
-| Condition only                            | `The nose is {condition}.`                                                   |
-| Intensity + Aroma descriptors             | `The nose has {intensity} intensity, showing {descriptors}.`                 |
-| Intensity only                            | `The nose has {intensity} intensity.`                                        |
-| Aroma descriptors only                    | `The nose shows {descriptors}.`                                              |
+| Condition + Intensity | `The nose is {condition} with {intensity} intensity.` |
+| Condition + Aroma descriptors | `The nose is {condition}, showing {descriptors}.` |
+| Condition only | `The nose is {condition}.` |
+| Intensity + Aroma descriptors | `The nose has {intensity} intensity, showing {descriptors}.` |
+| Intensity only | `The nose has {intensity} intensity.` |
+| Aroma descriptors only | `The nose shows {descriptors}.` |
 
 Examples: `The nose is clean with pronounced intensity, showing blackcurrant and green bell pepper (primary); vanilla and cedar (secondary); leather and tobacco (tertiary).` / `The nose is clean with light intensity, showing blossom, lemon and wet stones.`
 
@@ -98,20 +98,20 @@ Structural items keep field order and use these clause forms:
 
 Structural items other than sweetness are joined as a list with no Oxford comma: `high acidity, high tannin, medium alcohol and full body`.
 
-| Answered fields                    | Template                                             |
-| ---------------------------------- | ---------------------------------------------------- |
+| Answered fields | Template |
+| --- | --- |
 | Sweetness + other structural items | `The palate is {sweetness}, with {structural list}.` |
-| Structural items without sweetness | `The palate has {structural list}.`                  |
-| Sweetness only                     | `The palate is {sweetness}.`                         |
+| Structural items without sweetness | `The palate has {structural list}.` |
+| Sweetness only | `The palate is {sweetness}.` |
 
 Flavour and finish sentences follow in this order:
 
-| Answered fields                         | Template                                                                   |
-| --------------------------------------- | -------------------------------------------------------------------------- |
+| Answered fields | Template |
+| --- | --- |
 | Flavour intensity + Flavour descriptors | `Flavour intensity is {flavourIntensity}, with flavours of {descriptors}.` |
-| Flavour intensity only                  | `Flavour intensity is {flavourIntensity}.`                                 |
-| Flavour descriptors only                | `The palate shows flavours of {descriptors}.`                              |
-| Finish                                  | `The finish is {finish}.`                                                  |
+| Flavour intensity only | `Flavour intensity is {flavourIntensity}.` |
+| Flavour descriptors only | `The palate shows flavours of {descriptors}.` |
+| Finish | `The finish is {finish}.` |
 
 Examples: `The palate is dry, with high acidity, high tannin, medium alcohol and full body. Flavour intensity is pronounced, with flavours of blackcurrant and green bell pepper (primary); vanilla and cedar (secondary); leather and tobacco (tertiary). The finish is long.` / `The palate has medium acidity.` / `The finish is long.`
 
@@ -163,19 +163,15 @@ Full example:
 # Still · Red
 
 ## APPEARANCE
-
 The wine is clear with a deep ruby colour.
 
 ## NOSE
-
 The nose is clean with pronounced intensity, showing blackcurrant and green bell pepper (primary); vanilla and cedar (secondary); leather and tobacco (tertiary).
 
 ## PALATE
-
 The palate is dry, with high acidity, high tannin, medium alcohol and full body. Flavour intensity is pronounced, with flavours of blackcurrant and green bell pepper (primary); vanilla and cedar (secondary); leather and tobacco (tertiary). The finish is long.
 
 ## CONCLUSIONS
-
 The wine is of very good quality.
 ```
 
@@ -185,15 +181,12 @@ Partial example (palate skipped, white wine, single-category descriptors):
 # Still · White
 
 ## APPEARANCE
-
 The wine is hazy with a medium lemon-green colour.
 
 ## NOSE
-
 The nose is clean with light intensity, showing blossom, lemon and wet stones.
 
 ## CONCLUSIONS
-
 The wine is of good quality.
 ```
 

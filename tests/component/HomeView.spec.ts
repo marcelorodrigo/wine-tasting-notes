@@ -42,7 +42,7 @@ describe("Home view", () => {
       style: null,
       colour: null,
     })
-    expect(window.history.length).toBe(historyLength)
+    expect(window.history).toHaveLength(historyLength)
 
     wrapper.unmount()
   })
