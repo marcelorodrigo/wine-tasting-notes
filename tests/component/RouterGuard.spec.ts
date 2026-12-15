@@ -24,4 +24,18 @@ describe("Results route guard", () => {
 
     expect(router.currentRoute.value.name).toBe("results")
   })
+
+  it("resets the session when entering Home", async () => {
+    const store = useTastingStore()
+    store.setStyle("still")
+    store.setColour("red")
+
+    await router.replace("/tasting")
+    await router.replace("/")
+
+    expect(store.state.session.classification).toEqual({
+      style: null,
+      colour: null,
+    })
+  })
 })

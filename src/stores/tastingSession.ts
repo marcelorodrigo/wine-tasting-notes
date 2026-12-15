@@ -1,8 +1,5 @@
 import { computed, reactive } from "vue"
-
-export type WineStyleId = "still" | "sparkling" | "sweet" | "fortified"
-export type WineColourId = "white" | "rose" | "red"
-
+import type { WineColourId, WineStyleId } from "@/domain/types"
 export function createTastingStore() {
   const state = reactive({
     session: {

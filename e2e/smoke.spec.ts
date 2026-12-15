@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test"
 
-const origin = "http://localhost:4173"
-
 test("boots, renders Tasting, guards Results, and makes no third-party requests", async ({
   page,
+  baseURL,
 }) => {
+  const origin = new URL(baseURL!).origin
   const thirdPartyRequests: string[] = []
   page.on("request", (request) => {
     if (new URL(request.url()).origin !== origin) {
