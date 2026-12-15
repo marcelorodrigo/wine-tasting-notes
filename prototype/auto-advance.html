@@ -17,8 +17,9 @@
   Interaction rules under test:
     - Auto-advance fires only on explicit activation (tap/click, Enter/Space, or AT click), never on
       RadioGroup arrow-key selection/focus movement. Arrow keys change selection only.
-    - Choice acknowledgment 220ms default (harness selectable), then the variant's screen transition.
-      Under reduced motion the choice animation and screen transition are skipped; steps change instantly.
+    - Choice acknowledgment 450ms default and screen transition 550ms default (both harness selectable),
+      then the next screen settles. Under reduced motion the choice animation and screen transition are
+      skipped; steps change instantly.
     - Step changes move focus to the next h1 and announce section/position in a polite live region.
     - Back editing: re-activating any option (including the selected one) advances; Clear answer
       restores Skip on optional screens; Back preserves answers and scroll.
@@ -384,19 +385,19 @@
   #variant-root.motion-slide-in .va-root .va-dock,
   #variant-root.motion-slide-in .simple-top,
   #variant-root.motion-slide-in .simple-screen {
-    animation: screen-slide-in 260ms cubic-bezier(.22, .9, .3, 1) both;
+    animation: screen-slide-in var(--screen-ms, 550ms) cubic-bezier(.22, .9, .3, 1) both;
   }
   #variant-root.motion-slide-back .va-root .screen,
   #variant-root.motion-slide-back .va-root .va-dock,
   #variant-root.motion-slide-back .simple-top,
   #variant-root.motion-slide-back .simple-screen {
-    animation: screen-slide-back 260ms cubic-bezier(.22, .9, .3, 1) both;
+    animation: screen-slide-back var(--screen-ms, 550ms) cubic-bezier(.22, .9, .3, 1) both;
   }
   #variant-root.motion-zoom-in .va-root .screen,
   #variant-root.motion-zoom-in .va-root .va-dock,
   #variant-root.motion-zoom-in .simple-top,
   #variant-root.motion-zoom-in .simple-screen {
-    animation: screen-zoom-in 260ms cubic-bezier(.22, .9, .3, 1) both;
+    animation: screen-zoom-in var(--screen-ms, 550ms) cubic-bezier(.22, .9, .3, 1) both;
   }
   @keyframes screen-slide-in {
     from { opacity: 0; transform: translateX(64px); }
@@ -410,8 +411,8 @@
     from { opacity: 0; transform: translateY(14px) scale(.94); }
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
-  #variant-root.motion-fade-out { animation: page-fade-out 150ms ease-in both; }
-  #variant-root.motion-fade-in { animation: page-fade-in 200ms ease-out both; }
+  #variant-root.motion-fade-out { animation: page-fade-out var(--fade-out-ms, 248ms) ease-in both; }
+  #variant-root.motion-fade-in { animation: page-fade-in var(--fade-in-ms, 302ms) ease-out both; }
   @keyframes page-fade-out { from { opacity: 1; } to { opacity: 0; } }
   @keyframes page-fade-in { from { opacity: 0; } to { opacity: 1; } }
   html[data-reduced-motion="1"] .opt.is-choosing,
@@ -728,7 +729,8 @@ const state = {
   confirmOpen: false,
   statusMsg: '',
   reducedMotion: prefersReducedMotion,
-  flashMs: 220,
+  flashMs: 450,
+  screenMs: 550,
   pending: null,
   pruneNotice: '',
   lastInput: '—',
@@ -746,9 +748,10 @@ const VARIANTS = {
   C: { label: 'Auto-advance optional', auto: 'optional', choice: null, motion: null },
 };
 
-const FADE_OUT_MS = 150;
-const FADE_IN_MS = 210; // CSS fade-in is 200ms
-const SCREEN_MOTION_MS = 280; // CSS slide/zoom is 260ms
+function transitionTimings() {
+  const fadeOut = Math.round(state.screenMs * 0.45);
+  return { fadeOut, fadeIn: state.screenMs - fadeOut };
+}
 
 function isDescriptor(step) { return step.kind === 'descriptor'; }
 
@@ -1195,7 +1198,7 @@ function selectOption(optionId, source) {
   }
   const delay = state.flashMs;
   const cfg = VARIANTS[state.variant];
-  state.lastInput = `${source} → choice ${delay}ms (${cfg.choice}) → ${cfg.motion} screen`;
+  state.lastInput = `${source} → choice ${delay}ms (${cfg.choice}) → ${cfg.motion} ${state.screenMs}ms`;
   const timer = setTimeout(() => {
     if (!state.pending || state.pending.timer !== timer) return;
     state.pending = null;
@@ -1346,11 +1349,17 @@ function renderProtoBar() {
   const frameButtons = [['phone', 'Phone'], ['wide', 'Wide']].map(([key, label]) =>
     `<button type="button" data-proto-frame="${key}" class="${state.frame === key ? 'is-on' : ''}">${label}</button>`
   ).join('');
-  const flashChoices = [160, 220, 250, 320];
+  const flashChoices = [350, 450, 600, 800];
   if (!flashChoices.includes(state.flashMs)) flashChoices.push(state.flashMs);
   flashChoices.sort((a, b) => a - b);
   const flashOptions = flashChoices.map(ms =>
     `<option value="${ms}"${state.flashMs === ms ? ' selected' : ''}>${ms}ms</option>`
+  ).join('');
+  const screenChoices = [400, 550, 750, 1000];
+  if (!screenChoices.includes(state.screenMs)) screenChoices.push(state.screenMs);
+  screenChoices.sort((a, b) => a - b);
+  const screenOptions = screenChoices.map(ms =>
+    `<option value="${ms}"${state.screenMs === ms ? ' selected' : ''}>${ms}ms</option>`
   ).join('');
   bar.innerHTML = `
     <div class="proto-row">
@@ -1369,6 +1378,9 @@ function renderProtoBar() {
       <span class="proto-label">Motion</span>
       <label class="proto-check">Choice
         <select class="proto-select" data-proto-flash aria-label="Choice animation duration">${flashOptions}</select>
+      </label>
+      <label class="proto-check">Screen
+        <select class="proto-select" data-proto-screen aria-label="Screen transition duration">${screenOptions}</select>
       </label>
       <label class="proto-check">
         <input type="checkbox" data-proto-reduced ${state.reducedMotion ? 'checked' : ''}> Reduced motion
@@ -1448,9 +1460,13 @@ let lastKey = null;
 const scrollStore = {};
 
 function render(opts = {}) {
+  const { fadeOut, fadeIn } = transitionTimings();
   document.documentElement.dataset.theme = state.theme;
   document.documentElement.dataset.reducedMotion = state.reducedMotion ? '1' : '0';
   document.documentElement.style.setProperty('--flash-ms', `${state.flashMs}ms`);
+  document.documentElement.style.setProperty('--screen-ms', `${state.screenMs}ms`);
+  document.documentElement.style.setProperty('--fade-out-ms', `${fadeOut}ms`);
+  document.documentElement.style.setProperty('--fade-in-ms', `${fadeIn}ms`);
   const phone = document.getElementById('phone');
   phone.classList.toggle('is-wide', state.frame === 'wide');
   const root = document.getElementById('variant-root');
@@ -1511,8 +1527,8 @@ function render(opts = {}) {
         state.motionTimer = null;
         root.classList.remove('motion-fade-in');
         state.transitioning = false;
-      }, FADE_IN_MS);
-    }, FADE_OUT_MS);
+      }, fadeIn + 10);
+    }, fadeOut);
     return;
   }
 
@@ -1526,7 +1542,7 @@ function render(opts = {}) {
       state.motionTimer = null;
       root.classList.remove(motionClass);
       state.transitioning = false;
-    }, SCREEN_MOTION_MS);
+    }, state.screenMs + 20);
     return;
   }
 
@@ -1586,7 +1602,11 @@ document.addEventListener('change', (event) => {
     applyScenario(event.target.value);
   } else if (event.target.matches('[data-proto-flash]')) {
     cancelTransition();
-    state.flashMs = Number(event.target.value) || 220;
+    state.flashMs = Number(event.target.value) || 450;
+    render();
+  } else if (event.target.matches('[data-proto-screen]')) {
+    cancelTransition();
+    state.screenMs = Number(event.target.value) || 550;
     render();
   } else if (event.target.matches('[data-proto-reduced]')) {
     cancelTransition();
@@ -1653,7 +1673,11 @@ window.__bootWizardPrototype = function bootWizardPrototype() {
   if (params.get('reduced') === '0') state.reducedMotion = false;
   if (params.get('flash')) {
     const value = Number(params.get('flash'));
-    if (Number.isFinite(value) && value >= 0 && value <= 1000) state.flashMs = value;
+    if (Number.isFinite(value) && value >= 0 && value <= 2000) state.flashMs = value;
+  }
+  if (params.get('screen')) {
+    const value = Number(params.get('screen'));
+    if (Number.isFinite(value) && value >= 0 && value <= 2000) state.screenMs = value;
   }
   const requestedScenario = params.get('scenario');
   if (requestedScenario && SCENARIOS.some(([key]) => key === requestedScenario)) {
