@@ -22,15 +22,19 @@ Full example:
 # Still · Red
 
 ## APPEARANCE
+
 The wine is clear with a deep ruby colour.
 
 ## NOSE
+
 The nose is clean with pronounced intensity, showing blackcurrant and green bell pepper (primary); vanilla and cedar (secondary); leather and tobacco (tertiary).
 
 ## PALATE
+
 The palate is dry, with high acidity, high tannin, medium alcohol and full body. Flavour intensity is pronounced, with flavours of blackcurrant and green bell pepper (primary); vanilla and cedar (secondary); leather and tobacco (tertiary). The finish is long.
 
 ## CONCLUSIONS
+
 The wine is of very good quality.
 ```
 
@@ -40,12 +44,15 @@ Partial example (palate skipped, white wine, one-category picks simplified):
 # Still · White
 
 ## APPEARANCE
+
 The wine is hazy with a medium lemon-green colour.
 
 ## NOSE
+
 The nose is clean with light intensity, showing blossom, lemon and wet stones.
 
 ## CONCLUSIONS
+
 The wine is of good quality.
 ```
 

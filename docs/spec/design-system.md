@@ -46,7 +46,10 @@ import { colorScheme } from "./theme"
 
 const scheme = usePreference(colorScheme)
 watchEffect(() => {
-  document.documentElement.classList.toggle("dark", scheme.value.resolved === "dark")
+  document.documentElement.classList.toggle(
+    "dark",
+    scheme.value.resolved === "dark",
+  )
 })
 </script>
 
@@ -100,7 +103,9 @@ One global stylesheet, imported once from the app entry. The first three lines a
   --ui-spacing: 0.25rem;
   --ui-font-size: 0.875rem;
   --ui-line-height: 1.5;
-  --ui-font-sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ui-font-sans:
+    "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
   --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* app tokens that are not Tailwind theme values */
@@ -211,7 +216,8 @@ One global stylesheet, imported once from the app entry. The first three lines a
   --radius-overlay: 1.25rem;
 
   --shadow-card: 0 8px 24px var(--shadow-card-color);
-  --shadow-sheet: 0 -12px 30px light-dark(rgb(40 20 15 / 0.24), rgb(0 0 0 / 0.5));
+  --shadow-sheet: 0 -12px 30px
+    light-dark(rgb(40 20 15 / 0.24), rgb(0 0 0 / 0.5));
   --shadow-pop: 0 18px 50px light-dark(rgb(30 15 11 / 0.3), rgb(0 0 0 / 0.55));
 
   --ease-slide: cubic-bezier(0.22, 0.9, 0.3, 1);
@@ -231,22 +237,22 @@ Rules:
 
 All pairs below were checked against WCAG 2.1: 4.5:1 minimum for body text (large text 3:1), 3:1 minimum for control boundaries, focus indicators, and state fills.
 
-| Semantic token | Light | Dark | Role | Checked pairs |
-| --- | --- | --- | --- | --- |
-| `--ui-background` / `background` | `#fffaf6` | `#1b1512` | App and screen background | foreground 15.7:1 / 15.6:1 |
-| `--color-surface` / `surface` | `#ffffff` | `#241c18` | Cards, option cards, sheets, chips | foreground 16.3:1 / 14.5:1 |
-| `--ui-foreground` / `foreground` | `#2b1d17` | `#f5ede7` | Primary text, labels, icons | every surface above |
-| `--ui-muted` / `muted` | `#f4eae3` | `#2e2521` | Muted fills, tracks, selected tint base | muted-foreground 5.05:1 / 6.47:1 |
-| `--ui-muted-foreground` / `muted-foreground` | `#745f54` | `#b9a79c` | Hints, cues, captions, placeholder, legal text | on background 5.78:1 / 7.8:1; on surface 5.99:1 / 7.23:1; on muted 5.05:1 / 6.47:1 |
-| `--ui-border` / `border` | `#e6d7cd` | `#3c302a` | Decorative dividers and card edges only | not a control boundary |
-| `--ui-input` / `input` | `#8f7a6e` | `#8a766a` | Tap-target boundaries: ghost buttons, chips, inputs, selected summary, empty progress markers | on background 3.91:1 / 4.2:1; on surface 4.06:1 / 3.89:1; on muted 3.42:1 / 3.48:1 |
-| `--ui-primary` / `primary` | `#b84a66` | `#d06a82` | Accent: primary buttons, selected borders, progress fill, eyebrows, note section headings | on background 4.81:1 / 5.22:1; on surface 4.99:1 / 4.84:1 |
-| `--ui-primary-foreground` / `primary-foreground` | `#ffffff` | `#1b1512` | Text and icons on primary | 4.99:1 / 5.22:1 |
-| `--color-primary-hover` / `primary-hover` | `#a83a57` | `#de7d94` | Primary button hover and pressed | foreground on it 6.16:1 / 6.42:1 |
-| `--color-accent` / `accent` | `#9a4d08` | `#e8a655` | Amber accent text and gradient end stop | on background 5.89:1 / 8.62:1; on surface 6.11:1 / 7.99:1; on muted 5.15:1 / 7.14:1 |
-| `--ui-destructive` / `destructive` | `#b3261e` | `#f2a59a` | Error text, invalid borders | on background 6.31:1 / 9.14:1; on surface 6.54:1 / 8.47:1 |
-| `--ui-ring` / `ring` | `#2f6fed` | `#8fb4ff` | Focus indicator; also `--ui-ring-border` | on background 4.39:1 / 8.72:1; on surface 4.55:1 / 7.23:1; on muted 3.84:1 / 7.23:1 |
-| `--color-track` / `track` | `#eadbd1` | `#3a2f2a` | Progress segment tracks | fill vs track 3.69:1 / 3.74:1 |
+| Semantic token                                   | Light     | Dark      | Role                                                                                          | Checked pairs                                                                       |
+| ------------------------------------------------ | --------- | --------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `--ui-background` / `background`                 | `#fffaf6` | `#1b1512` | App and screen background                                                                     | foreground 15.7:1 / 15.6:1                                                          |
+| `--color-surface` / `surface`                    | `#ffffff` | `#241c18` | Cards, option cards, sheets, chips                                                            | foreground 16.3:1 / 14.5:1                                                          |
+| `--ui-foreground` / `foreground`                 | `#2b1d17` | `#f5ede7` | Primary text, labels, icons                                                                   | every surface above                                                                 |
+| `--ui-muted` / `muted`                           | `#f4eae3` | `#2e2521` | Muted fills, tracks, selected tint base                                                       | muted-foreground 5.05:1 / 6.47:1                                                    |
+| `--ui-muted-foreground` / `muted-foreground`     | `#745f54` | `#b9a79c` | Hints, cues, captions, placeholder, legal text                                                | on background 5.78:1 / 7.8:1; on surface 5.99:1 / 7.23:1; on muted 5.05:1 / 6.47:1  |
+| `--ui-border` / `border`                         | `#e6d7cd` | `#3c302a` | Decorative dividers and card edges only                                                       | not a control boundary                                                              |
+| `--ui-input` / `input`                           | `#8f7a6e` | `#8a766a` | Tap-target boundaries: ghost buttons, chips, inputs, selected summary, empty progress markers | on background 3.91:1 / 4.2:1; on surface 4.06:1 / 3.89:1; on muted 3.42:1 / 3.48:1  |
+| `--ui-primary` / `primary`                       | `#b84a66` | `#d06a82` | Accent: primary buttons, selected borders, progress fill, eyebrows, note section headings     | on background 4.81:1 / 5.22:1; on surface 4.99:1 / 4.84:1                           |
+| `--ui-primary-foreground` / `primary-foreground` | `#ffffff` | `#1b1512` | Text and icons on primary                                                                     | 4.99:1 / 5.22:1                                                                     |
+| `--color-primary-hover` / `primary-hover`        | `#a83a57` | `#de7d94` | Primary button hover and pressed                                                              | foreground on it 6.16:1 / 6.42:1                                                    |
+| `--color-accent` / `accent`                      | `#9a4d08` | `#e8a655` | Amber accent text and gradient end stop                                                       | on background 5.89:1 / 8.62:1; on surface 6.11:1 / 7.99:1; on muted 5.15:1 / 7.14:1 |
+| `--ui-destructive` / `destructive`               | `#b3261e` | `#f2a59a` | Error text, invalid borders                                                                   | on background 6.31:1 / 9.14:1; on surface 6.54:1 / 8.47:1                           |
+| `--ui-ring` / `ring`                             | `#2f6fed` | `#8fb4ff` | Focus indicator; also `--ui-ring-border`                                                      | on background 4.39:1 / 8.72:1; on surface 4.55:1 / 7.23:1; on muted 3.84:1 / 7.23:1 |
+| `--color-track` / `track`                        | `#eadbd1` | `#3a2f2a` | Progress segment tracks                                                                       | fill vs track 3.69:1 / 3.74:1                                                       |
 
 Rules:
 
@@ -263,15 +269,15 @@ Fonts are self-hosted (for example `@fontsource-variable/playfair-display` and `
 - Display: `Playfair Display` (fallback `Georgia`, `Times New Roman`, serif) for Home hero and section headings, every screen `h1`, sheet and dialog titles, and the note classification title.
 - Sans: `Public Sans` (fallback system sans) for body, option labels and cues, buttons, chips, eyebrows, progress captions, note prose, and legal text.
 
-| Token | Size / line height | Weight | Tracking | Use |
-| --- | --- | --- | --- | --- |
-| `text-display` | `clamp(2.125rem, 6vw + 0.5rem, 3.5rem)` / 1.05 | 700 | -0.02em | Home hero `h1` |
-| `text-heading` | `clamp(1.875rem, 3vw + 1rem, 3rem)` / 1.12 | 600 | -0.02em | Home section `h2` |
-| `text-title` | 1.5rem / 1.15 | 600 | -0.01em | Question `h1`, Results `h1`, sheet titles |
-| `text-subtitle` | 1.25rem / 1.2 | 600 | 0 | Note card classification title, confirm dialog title |
-| `text-lead` | 1rem / 1.55 | 400 | 0 | Home intro copy, Results note prose at ≥640px |
-| `text-body` | 0.875rem / 1.5 | 400 (600 for labels) | 0 | Body copy, option labels, buttons, chips, note prose on phones |
-| `text-caption` | 0.75rem / 1.35 | 600 | 0 (uppercase labels `tracking-eyebrow`) | Eyebrows, progress captions, legal text, option cues, hints |
+| Token           | Size / line height                             | Weight               | Tracking                                | Use                                                            |
+| --------------- | ---------------------------------------------- | -------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| `text-display`  | `clamp(2.125rem, 6vw + 0.5rem, 3.5rem)` / 1.05 | 700                  | -0.02em                                 | Home hero `h1`                                                 |
+| `text-heading`  | `clamp(1.875rem, 3vw + 1rem, 3rem)` / 1.12     | 600                  | -0.02em                                 | Home section `h2`                                              |
+| `text-title`    | 1.5rem / 1.15                                  | 600                  | -0.01em                                 | Question `h1`, Results `h1`, sheet titles                      |
+| `text-subtitle` | 1.25rem / 1.2                                  | 600                  | 0                                       | Note card classification title, confirm dialog title           |
+| `text-lead`     | 1rem / 1.55                                    | 400                  | 0                                       | Home intro copy, Results note prose at ≥640px                  |
+| `text-body`     | 0.875rem / 1.5                                 | 400 (600 for labels) | 0                                       | Body copy, option labels, buttons, chips, note prose on phones |
+| `text-caption`  | 0.75rem / 1.35                                 | 600                  | 0 (uppercase labels `tracking-eyebrow`) | Eyebrows, progress captions, legal text, option cues, hints    |
 
 Rules:
 
@@ -296,77 +302,142 @@ Mobile-first rules:
 
 Radii and shadows:
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `rounded-control` | 10px (`--radius-control`) | Text buttons, compact controls, notice corners |
-| `rounded-card` | 14px (`--radius-card`, also `--ui-radius`) | Option cards, descriptor cards, buttons, inputs, selected summary, note card, Home cards (chips, swatches, and dots are `rounded-full`) |
-| `rounded-overlay` | 20px (`--radius-overlay`) | Sheet top corners, confirm dialogs, full-screen sheet corners |
-| `rounded-full` | pill | Chips, icon buttons, progress segments, swatches, cluster dots |
-| `shadow-card` | `0 8px 24px` shadow colour | Note card, Home cards |
-| `shadow-sheet` | `0 -12px 30px` | Bottom sheets |
-| `shadow-pop` | `0 18px 50px` | Confirm dialog, popovers |
+| Token             | Value                                      | Use                                                                                                                                     |
+| ----------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `rounded-control` | 10px (`--radius-control`)                  | Text buttons, compact controls, notice corners                                                                                          |
+| `rounded-card`    | 14px (`--radius-card`, also `--ui-radius`) | Option cards, descriptor cards, buttons, inputs, selected summary, note card, Home cards (chips, swatches, and dots are `rounded-full`) |
+| `rounded-overlay` | 20px (`--radius-overlay`)                  | Sheet top corners, confirm dialogs, full-screen sheet corners                                                                           |
+| `rounded-full`    | pill                                       | Chips, icon buttons, progress segments, swatches, cluster dots                                                                          |
+| `shadow-card`     | `0 8px 24px` shadow colour                 | Note card, Home cards                                                                                                                   |
+| `shadow-sheet`    | `0 -12px 30px`                             | Bottom sheets                                                                                                                           |
+| `shadow-pop`      | `0 18px 50px`                              | Confirm dialog, popovers                                                                                                                |
 
 ## Motion
 
 Motion tokens and easings:
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `--motion-fast` | 150ms | Hover, colour, border, toggle transitions |
-| `--motion-press` | 120ms | Pressed feedback scale |
-| `--motion-choice` | 450ms | B1 option-card choice pop before auto-advance (flow #212; tunable token) |
-| `--motion-screen` | 550ms | B1 screen slide (forward from right, Back from left) |
-| `--motion-progress` | 250ms | Progress segment fill width |
-| `--motion-sheet` | 280ms | Sheet slide-up |
-| `--motion-scrim` | 220ms | Scrim fade |
-| `--motion-blob-a` / `--motion-blob-b` | 10s / 13s | Home blob drift (alternating) |
-| `--motion-shimmer` | 6s | Home card shimmer rotation |
-| `--ease-slide` | `cubic-bezier(0.22, 0.9, 0.3, 1)` | Screen slide, sheet slide-up |
-| `--ease-pop` | `cubic-bezier(0, 0, 0.58, 1)` | Choice pop, scrim fade |
+| Token                                 | Value                             | Use                                                                      |
+| ------------------------------------- | --------------------------------- | ------------------------------------------------------------------------ |
+| `--motion-fast`                       | 150ms                             | Hover, colour, border, toggle transitions                                |
+| `--motion-press`                      | 120ms                             | Pressed feedback scale                                                   |
+| `--motion-choice`                     | 450ms                             | B1 option-card choice pop before auto-advance (flow #212; tunable token) |
+| `--motion-screen`                     | 550ms                             | B1 screen slide (forward from right, Back from left)                     |
+| `--motion-progress`                   | 250ms                             | Progress segment fill width                                              |
+| `--motion-sheet`                      | 280ms                             | Sheet slide-up                                                           |
+| `--motion-scrim`                      | 220ms                             | Scrim fade                                                               |
+| `--motion-blob-a` / `--motion-blob-b` | 10s / 13s                         | Home blob drift (alternating)                                            |
+| `--motion-shimmer`                    | 6s                                | Home card shimmer rotation                                               |
+| `--ease-slide`                        | `cubic-bezier(0.22, 0.9, 0.3, 1)` | Screen slide, sheet slide-up                                             |
+| `--ease-pop`                          | `cubic-bezier(0, 0, 0.58, 1)`     | Choice pop, scrim fade                                                   |
 
 ```css
 /* Unlayered animation classes */
 @keyframes choice-pop {
-  0% { transform: scale(1); background: color-mix(in oklab, var(--ui-primary) 9%, var(--color-surface)); }
-  30% { transform: scale(0.965); background: color-mix(in oklab, var(--ui-primary) 16%, var(--color-surface)); }
-  65% { transform: scale(1.018); box-shadow: inset 0 0 0 1px var(--ui-primary), 0 0 0 6px color-mix(in oklab, var(--ui-primary) 22%, transparent); }
-  100% { transform: scale(1); box-shadow: inset 0 0 0 1px var(--ui-primary); background: color-mix(in oklab, var(--ui-primary) 9%, var(--color-surface)); }
+  0% {
+    transform: scale(1);
+    background: color-mix(in oklab, var(--ui-primary) 9%, var(--color-surface));
+  }
+  30% {
+    transform: scale(0.965);
+    background: color-mix(
+      in oklab,
+      var(--ui-primary) 16%,
+      var(--color-surface)
+    );
+  }
+  65% {
+    transform: scale(1.018);
+    box-shadow:
+      inset 0 0 0 1px var(--ui-primary),
+      0 0 0 6px color-mix(in oklab, var(--ui-primary) 22%, transparent);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: inset 0 0 0 1px var(--ui-primary);
+    background: color-mix(in oklab, var(--ui-primary) 9%, var(--color-surface));
+  }
 }
 @keyframes screen-slide-in {
-  from { opacity: 0; transform: translateX(64px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(64px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 @keyframes screen-slide-back {
-  from { opacity: 0; transform: translateX(-64px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(-64px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 @keyframes sheet-slide-up {
-  from { transform: translateY(102%); }
-  to { transform: translateY(0); }
+  from {
+    transform: translateY(102%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 @keyframes scrim-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes blob-float {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-24px) scale(1.04); }
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-24px) scale(1.04);
+  }
 }
 @keyframes blob-float-reverse {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(18px) scale(0.96); }
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(18px) scale(0.96);
+  }
 }
 @keyframes shimmer-rotate {
-  to { --gradient-angle: 360deg; }
+  to {
+    --gradient-angle: 360deg;
+  }
 }
 
-.choice-pop { animation: choice-pop var(--motion-choice) var(--ease-pop) both; }
-.screen-slide-in { animation: screen-slide-in var(--motion-screen) var(--ease-slide) both; }
-.screen-slide-back { animation: screen-slide-back var(--motion-screen) var(--ease-slide) both; }
-.sheet-slide-up { animation: sheet-slide-up var(--motion-sheet) var(--ease-slide) both; }
-.scrim-fade-in { animation: scrim-fade-in var(--motion-scrim) ease both; }
-.animate-blob-float { animation: blob-float var(--motion-blob-a) ease-in-out infinite; }
-.animate-blob-float-reverse { animation: blob-float-reverse var(--motion-blob-b) ease-in-out infinite; }
+.choice-pop {
+  animation: choice-pop var(--motion-choice) var(--ease-pop) both;
+}
+.screen-slide-in {
+  animation: screen-slide-in var(--motion-screen) var(--ease-slide) both;
+}
+.screen-slide-back {
+  animation: screen-slide-back var(--motion-screen) var(--ease-slide) both;
+}
+.sheet-slide-up {
+  animation: sheet-slide-up var(--motion-sheet) var(--ease-slide) both;
+}
+.scrim-fade-in {
+  animation: scrim-fade-in var(--motion-scrim) ease both;
+}
+.animate-blob-float {
+  animation: blob-float var(--motion-blob-a) ease-in-out infinite;
+}
+.animate-blob-float-reverse {
+  animation: blob-float-reverse var(--motion-blob-b) ease-in-out infinite;
+}
 
 /* Reduced motion: skip the choice pop, screen slides, sheet slide, blob drift, and shimmer;
    keep focus and live-region behaviour. */
@@ -381,11 +452,15 @@ Motion tokens and easings:
   .card-shimmer::before {
     animation: none;
   }
-  .card-shimmer::before { opacity: 0; }
+  .card-shimmer::before {
+    opacity: 0;
+  }
   .progress-fill {
     transition: none;
   }
-  html { scroll-behavior: auto; }
+  html {
+    scroll-behavior: auto;
+  }
 }
 ```
 
@@ -402,10 +477,14 @@ Rules:
 - Focus indicator: 3px solid `--ui-ring`, offset 2px, on every focusable element. One unlayered rule normalizes it over `web.css`'s default 4px outline:
 
   ```css
-  :focus-visible { outline: 3px solid var(--ui-ring); outline-offset: 2px; }
+  :focus-visible {
+    outline: 3px solid var(--ui-ring);
+    outline-offset: 2px;
+  }
   ```
 
   The ring colour is ≥3:1 on background, surface, and muted in both themes. On filled controls the offset keeps the ring outside the fill against the page background. Programmatically focused headings (`tabindex="-1"`, flow #207) suppress the outline because they are not keyboard reachable: `[tabindex="-1"]:focus { outline: none; }`.
+
 - Never remove an outline without a replacement indicator of at least 3:1. Do not rely on browser default outlines.
 - Selected and pressed states change border and fill, not tint alone: a `primary` border at ≥3:1 plus a 9% tint plus the choice animation. ui-sdk parts read state from `data-checked`, `data-pressed`, `data-open`, and similar attributes.
 - Text contrast: 4.5:1 minimum for all text including hints, cues, placeholder, and legal text; 3:1 for large text (≥24px, or ≥18.66px bold) and for control edges, focus indicators, and state fills. Verify with a real browser (Playwright computed styles); jsdom cannot measure colour.
@@ -465,12 +544,12 @@ Header progress block (wizard screens only, view-only, not tappable):
 
 ### Buttons and header controls
 
-| Variant | Height | Surface / border | Text | Radius | Use |
-| --- | --- | --- | --- | --- | --- |
-| Primary | 48px (44px in dialogs) | `--ui-primary` fill, hover/pressed `--color-primary-hover`, disabled opacity 0.42 | `primary-foreground`, `text-body` weight 600 | `rounded-card` | Copy, Next (prune state, descriptors), Start tasting, confirm actions |
-| Ghost | 48px | `surface` fill, 1px `--ui-input` border, hover border `--ui-muted-foreground` | `foreground`, weight 600 | `rounded-card` | Skip, Download, Share, Cancel, Same as nose |
-| Text | 44px min-height, padding 0 8px | transparent, no border | `muted-foreground`, hover `foreground`, weight 600, `text-body` | `rounded-control` | Start over, Clear answer, Edit answers |
-| Icon | 44×44 | transparent (Back) or `surface` + 1px `--ui-border` (theme toggle, sheet close), hover border `--ui-input`, disabled opacity 0.3 | 20px inline SVG `foreground`, `aria-hidden` | `rounded-full` | Back, theme toggle, sheet close |
+| Variant | Height                         | Surface / border                                                                                                                 | Text                                                            | Radius            | Use                                                                   |
+| ------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------- |
+| Primary | 48px (44px in dialogs)         | `--ui-primary` fill, hover/pressed `--color-primary-hover`, disabled opacity 0.42                                                | `primary-foreground`, `text-body` weight 600                    | `rounded-card`    | Copy, Next (prune state, descriptors), Start tasting, confirm actions |
+| Ghost   | 48px                           | `surface` fill, 1px `--ui-input` border, hover border `--ui-muted-foreground`                                                    | `foreground`, weight 600                                        | `rounded-card`    | Skip, Download, Share, Cancel, Same as nose                           |
+| Text    | 44px min-height, padding 0 8px | transparent, no border                                                                                                           | `muted-foreground`, hover `foreground`, weight 600, `text-body` | `rounded-control` | Start over, Clear answer, Edit answers                                |
+| Icon    | 44×44                          | transparent (Back) or `surface` + 1px `--ui-border` (theme toggle, sheet close), hover border `--ui-input`, disabled opacity 0.3 | 20px inline SVG `foreground`, `aria-hidden`                     | `rounded-full`    | Back, theme toggle, sheet close                                       |
 
 - All buttons: gap 8px between icon and label, padding 0 16px (primary/ghost), 150ms colour/border transitions, pressed scale 0.985 with `--motion-press` (skipped under reduced motion), focus ring per global rule.
 - Pending state (ui-sdk `Button` async handlers for Copy/Download/Share): keep the label visible, show a 16px leading spinner (static glyph under reduced motion), disable further presses, and keep `aria-busy` from ui-sdk.
@@ -531,7 +610,9 @@ Keep from the `/backup` homepage:
     initial-value: 0deg;
     inherits: false;
   }
-  .card-shimmer { position: relative; }
+  .card-shimmer {
+    position: relative;
+  }
   .card-shimmer::before {
     content: "";
     position: absolute;
@@ -545,7 +626,9 @@ Keep from the `/backup` homepage:
       rgb(251 191 36) 55%,
       transparent 65%
     );
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
     mask-composite: exclude;
     animation: shimmer-rotate var(--motion-shimmer) linear infinite;
     opacity: var(--shimmer-opacity);
@@ -554,6 +637,7 @@ Keep from the `/backup` homepage:
   ```
 
   The shimmer stops and its border disappears under reduced motion. Use the same ring on the Home hero card only.
+
 - The four step cards (Appearance, Nose, Palate, Conclusions) in a responsive grid (1 column on phones, 2 at ≥640px, 4 at ≥1024px) with icon blocks on `primary/10` tint, numbered pills, `rounded-card`, and `--shadow-card` on hover.
 
 Improvements over the backup:

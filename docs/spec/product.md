@@ -48,17 +48,17 @@ This spec states what the v1 product is, who it serves, what is in scope, and th
 
 ## Product decisions (resolved)
 
-| Decision | Where it is locked |
-| --- | --- |
-| Domain vocabulary, sections, fields, scales, styles, colours | `GLOSSARY.md`, `docs/spec/domain.md`, ADR-0001 |
-| Visibility/filtering, clearing rules, lexicon IDs, hints metadata | `docs/spec/domain.md`, ADR-0001 |
+| Decision                                                                                        | Where it is locked                                                                                                  |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Domain vocabulary, sections, fields, scales, styles, colours                                    | `GLOSSARY.md`, `docs/spec/domain.md`, ADR-0001                                                                      |
+| Visibility/filtering, clearing rules, lexicon IDs, hints metadata                               | `docs/spec/domain.md`, ADR-0001                                                                                     |
 | Wizard screens, chrome, navigation, picker interaction, Results surface, accessibility contract | `docs/spec/flow.md`, prototype branches `prototype/wizard-flow`, `prototype/auto-advance`, `prototype/aroma-picker` |
-| Default profile templates, profile seam, Markdown export, filename | `docs/spec/note-generation.md`, ADR-0002 |
-| Design tokens, theme strategy, motion, component visuals, Home direction | `docs/spec/design-system.md` |
-| English copy and vue-i18n keys | `docs/spec/copy.md` |
-| Stack, modules, state, routing, i18n tree, ui-sdk setup, tests, CI | `docs/spec/architecture.md`, ADR-0003, ADR-0004, ADR-0005 |
-| Disclaimer copy and placement | issue `#205` resolution comment; key `legal.disclaimer` |
-| Level 2 reference data provenance | research brief in issue `#202` (branch `research/level2-tasting-model`) |
+| Default profile templates, profile seam, Markdown export, filename                              | `docs/spec/note-generation.md`, ADR-0002                                                                            |
+| Design tokens, theme strategy, motion, component visuals, Home direction                        | `docs/spec/design-system.md`                                                                                        |
+| English copy and vue-i18n keys                                                                  | `docs/spec/copy.md`                                                                                                 |
+| Stack, modules, state, routing, i18n tree, ui-sdk setup, tests, CI                              | `docs/spec/architecture.md`, ADR-0003, ADR-0004, ADR-0005                                                           |
+| Disclaimer copy and placement                                                                   | issue `#205` resolution comment; key `legal.disclaimer`                                                             |
+| Level 2 reference data provenance                                                               | research brief in issue `#202` (branch `research/level2-tasting-model`)                                             |
 
 ## Naming rule and disclaimer
 

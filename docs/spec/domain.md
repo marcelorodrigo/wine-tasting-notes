@@ -21,12 +21,12 @@ Excluded from v1:
 
 **Wine styles** (mutually exclusive, stable IDs and labels):
 
-| ID | Label | Meaning |
-| --- | --- | --- |
-| `still` | Still | Unfortified, non-sparkling wine |
-| `sparkling` | Sparkling | Wine with significant dissolved bubbles or pressure |
-| `sweet` | Sweet | Unfortified still sweet or dessert-style wine; sweet sparkling is `sparkling`, sweet fortified is `fortified`; residual sweetness is always captured by Palate → Sweetness |
-| `fortified` | Fortified | Wine whose alcohol is raised and/or fermentation stopped by adding grape spirit |
+| ID          | Label     | Meaning                                                                                                                                                                    |
+| ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `still`     | Still     | Unfortified, non-sparkling wine                                                                                                                                            |
+| `sparkling` | Sparkling | Wine with significant dissolved bubbles or pressure                                                                                                                        |
+| `sweet`     | Sweet     | Unfortified still sweet or dessert-style wine; sweet sparkling is `sparkling`, sweet fortified is `fortified`; residual sweetness is always captured by Palate → Sweetness |
+| `fortified` | Fortified | Wine whose alcohol is raised and/or fermentation stopped by adding grape spirit                                                                                            |
 
 **Wine colours** (stable IDs and labels): `white` White, `rose` Rosé, `red` Red. All three are offered for every style (including red sparkling, sweet, and fortified wines).
 
@@ -40,45 +40,45 @@ Stable field IDs follow `section.field`; option IDs are the label slug (lowercas
 
 ### Appearance
 
-| Field ID | Label | Kind | Options / content (in order) |
-| --- | --- | --- | --- |
-| `appearance.clarity` | Clarity | single | `clear` clear; `hazy` hazy, with separate hint `faulty?` |
-| `appearance.intensity` | Intensity | single | `pale` pale; `medium` medium; `deep` deep |
-| `appearance.colour` | Colour | single | Palette by Wine colour (below) |
+| Field ID               | Label     | Kind   | Options / content (in order)                             |
+| ---------------------- | --------- | ------ | -------------------------------------------------------- |
+| `appearance.clarity`   | Clarity   | single | `clear` clear; `hazy` hazy, with separate hint `faulty?` |
+| `appearance.intensity` | Intensity | single | `pale` pale; `medium` medium; `deep` deep                |
+| `appearance.colour`    | Colour    | single | Palette by Wine colour (below)                           |
 
 Appearance → Colour palettes:
 
-| Wine colour | Option IDs and labels (in order) |
-| --- | --- |
-| `white` | `lemon-green` lemon-green; `lemon` lemon; `gold` gold; `amber` amber; `brown` brown |
-| `rose` | `pink` pink; `pink-orange` pink-orange; `orange` orange |
-| `red` | `purple` purple; `ruby` ruby; `garnet` garnet; `tawny` tawny; `brown` brown |
+| Wine colour | Option IDs and labels (in order)                                                    |
+| ----------- | ----------------------------------------------------------------------------------- |
+| `white`     | `lemon-green` lemon-green; `lemon` lemon; `gold` gold; `amber` amber; `brown` brown |
+| `rose`      | `pink` pink; `pink-orange` pink-orange; `orange` orange                             |
+| `red`       | `purple` purple; `ruby` ruby; `garnet` garnet; `tawny` tawny; `brown` brown         |
 
 ### Nose
 
-| Field ID | Label | Kind | Options / content (in order) |
-| --- | --- | --- | --- |
-| `nose.condition` | Condition | single | `clean` clean; `unclean` unclean, with separate hint `faulty?` |
-| `nose.intensity` | Intensity | single | `light` light; `medium` medium; `pronounced` pronounced |
-| `nose.aromaCharacteristics` | Aroma characteristics | descriptors | Multi-select Descriptors from the shared Lexicon (below) |
+| Field ID                    | Label                 | Kind        | Options / content (in order)                                   |
+| --------------------------- | --------------------- | ----------- | -------------------------------------------------------------- |
+| `nose.condition`            | Condition             | single      | `clean` clean; `unclean` unclean, with separate hint `faulty?` |
+| `nose.intensity`            | Intensity             | single      | `light` light; `medium` medium; `pronounced` pronounced        |
+| `nose.aromaCharacteristics` | Aroma characteristics | descriptors | Multi-select Descriptors from the shared Lexicon (below)       |
 
 ### Palate
 
-| Field ID | Label | Kind | Options / content (in order) |
-| --- | --- | --- | --- |
-| `palate.sweetness` | Sweetness | single | `dry` dry; `off-dry` off-dry; `medium` medium; `sweet` sweet |
-| `palate.acidity` | Acidity | single | `low` low; `medium` medium; `high` high |
-| `palate.tannin` | Tannin | single | `low` low; `medium` medium; `high` high; visible for `red` only |
-| `palate.alcohol` | Alcohol | single | `low` low; `medium` medium; `high` high |
-| `palate.body` | Body | single | `light` light; `medium` medium; `full` full |
-| `palate.flavourIntensity` | Flavour intensity | single | `light` light; `medium` medium; `pronounced` pronounced |
+| Field ID                        | Label                   | Kind        | Options / content (in order)                                            |
+| ------------------------------- | ----------------------- | ----------- | ----------------------------------------------------------------------- |
+| `palate.sweetness`              | Sweetness               | single      | `dry` dry; `off-dry` off-dry; `medium` medium; `sweet` sweet            |
+| `palate.acidity`                | Acidity                 | single      | `low` low; `medium` medium; `high` high                                 |
+| `palate.tannin`                 | Tannin                  | single      | `low` low; `medium` medium; `high` high; visible for `red` only         |
+| `palate.alcohol`                | Alcohol                 | single      | `low` low; `medium` medium; `high` high                                 |
+| `palate.body`                   | Body                    | single      | `light` light; `medium` medium; `full` full                             |
+| `palate.flavourIntensity`       | Flavour intensity       | single      | `light` light; `medium` medium; `pronounced` pronounced                 |
 | `palate.flavourCharacteristics` | Flavour characteristics | descriptors | Multi-select Descriptors from the shared Lexicon; supports Same as nose |
-| `palate.finish` | Finish | single | `short` short; `medium` medium; `long` long |
+| `palate.finish`                 | Finish                  | single      | `short` short; `medium` medium; `long` long                             |
 
 ### Conclusions
 
-| Field ID | Label | Kind | Options (in order) |
-| --- | --- | --- | --- |
+| Field ID                   | Label         | Kind   | Options (in order)                                                                                                   |
+| -------------------------- | ------------- | ------ | -------------------------------------------------------------------------------------------------------------------- |
 | `conclusions.qualityLevel` | Quality level | single | `faulty` faulty; `poor` poor; `acceptable` acceptable; `good` good; `very-good` very good; `outstanding` outstanding |
 
 Conclusions has no fault checklist, fault guidance, or branching. Selecting `hazy` or `unclean` never changes Quality level or any other answer; selecting `faulty` only records the answer.
@@ -89,48 +89,48 @@ One shared content module owns the Level 2 Lexicon as `Category → Cluster → 
 
 **Categories** (fixed order):
 
-| ID | Label | Definition |
-| --- | --- | --- |
-| `primary` | Primary | Aromas and flavours from the grape and alcoholic fermentation |
-| `secondary` | Secondary | Aromas and flavours from post-fermentation winemaking |
-| `tertiary` | Tertiary | Aromas and flavours from maturation |
+| ID          | Label     | Definition                                                    |
+| ----------- | --------- | ------------------------------------------------------------- |
+| `primary`   | Primary   | Aromas and flavours from the grape and alcoholic fermentation |
+| `secondary` | Secondary | Aromas and flavours from post-fermentation winemaking         |
+| `tertiary`  | Tertiary  | Aromas and flavours from maturation                           |
 
 **Stable IDs**: Descriptor ID = `${clusterId}:${slug(label)}` where `slug` is lowercase, accent-stripped, non-alphanumeric runs to `-` (for example `floral:blossom`, `herbaceous:green-bell-pepper-capsicum`, `spice:black-white-pepper`, `tertWhite:petrol-gasoline`). Repeated labels stay distinct by cluster: `yeast:cheese` and `malolactic:cheese`; `tertRed:dried-fruit` and `tertWhite:dried-fruit`; `tertRed:caramel`, `tertWhite:caramel`, `tertOxidised:caramel`. Display labels keep the exact Level 2 wording and order.
 
 ### Primary
 
-| Cluster ID | Cluster label | Descriptors (in printed order) |
-| --- | --- | --- |
-| `floral` | Floral | blossom; rose; violet |
-| `greenFruit` | Green fruit | apple; pear; gooseberry; grape |
-| `citrusFruit` | Citrus fruit | grapefruit; lemon; lime; orange |
-| `stoneFruit` | Stone fruit | peach; apricot; nectarine |
-| `tropicalFruit` | Tropical fruit | banana; lychee; mango; melon; passion fruit; pineapple |
-| `redFruit` | Red fruit | redcurrant; cranberry; raspberry; strawberry; red cherry; red plum |
-| `blackFruit` | Black fruit | blackcurrant; blackberry; blueberry; black cherry; black plum |
-| `herbaceous` | Herbaceous | green bell pepper (capsicum); grass; tomato leaf; asparagus |
-| `herbal` | Herbal | eucalyptus; mint; fennel; dill; dried herbs |
-| `spice` | Spice | black/white pepper; liquorice |
-| `ripeness` | Fruit ripeness | unripe fruit; ripe fruit; dried fruit; cooked fruit |
-| `other` | Other | wet stones; candy |
+| Cluster ID      | Cluster label  | Descriptors (in printed order)                                     |
+| --------------- | -------------- | ------------------------------------------------------------------ |
+| `floral`        | Floral         | blossom; rose; violet                                              |
+| `greenFruit`    | Green fruit    | apple; pear; gooseberry; grape                                     |
+| `citrusFruit`   | Citrus fruit   | grapefruit; lemon; lime; orange                                    |
+| `stoneFruit`    | Stone fruit    | peach; apricot; nectarine                                          |
+| `tropicalFruit` | Tropical fruit | banana; lychee; mango; melon; passion fruit; pineapple             |
+| `redFruit`      | Red fruit      | redcurrant; cranberry; raspberry; strawberry; red cherry; red plum |
+| `blackFruit`    | Black fruit    | blackcurrant; blackberry; blueberry; black cherry; black plum      |
+| `herbaceous`    | Herbaceous     | green bell pepper (capsicum); grass; tomato leaf; asparagus        |
+| `herbal`        | Herbal         | eucalyptus; mint; fennel; dill; dried herbs                        |
+| `spice`         | Spice          | black/white pepper; liquorice                                      |
+| `ripeness`      | Fruit ripeness | unripe fruit; ripe fruit; dried fruit; cooked fruit                |
+| `other`         | Other          | wet stones; candy                                                  |
 
 `black/white pepper` stays one combined descriptor. `Fruit ripeness` stays a pickable Primary cluster with its literal descriptors.
 
 ### Secondary
 
-| Cluster ID | Cluster label | Descriptors (in printed order) |
-| --- | --- | --- |
-| `yeast` | Yeast (lees, autolysis, flor) | biscuit; pastry; bread; toasted bread; bread dough; cheese; yogurt |
-| `malolactic` | Malolactic conversion | butter; cheese; cream |
-| `oak` | Oak | vanilla; cloves; coconut; cedar; charred wood; smoke; chocolate; coffee |
+| Cluster ID   | Cluster label                 | Descriptors (in printed order)                                          |
+| ------------ | ----------------------------- | ----------------------------------------------------------------------- |
+| `yeast`      | Yeast (lees, autolysis, flor) | biscuit; pastry; bread; toasted bread; bread dough; cheese; yogurt      |
+| `malolactic` | Malolactic conversion         | butter; cheese; cream                                                   |
+| `oak`        | Oak                           | vanilla; cloves; coconut; cedar; charred wood; smoke; chocolate; coffee |
 
 ### Tertiary
 
-| Cluster ID | Cluster label | Descriptors (in printed order) |
-| --- | --- | --- |
-| `tertRed` | Red wine | dried fruit; leather; earth; mushroom; meat; tobacco; wet leaves; forest floor; caramel |
-| `tertWhite` | White wine | dried fruit; orange marmalade; petrol (gasoline); cinnamon; ginger; nutmeg; almond; hazelnut; honey; caramel |
-| `tertOxidised` | Deliberately oxidised wines | almond; hazelnut; walnut; chocolate; coffee; caramel |
+| Cluster ID     | Cluster label               | Descriptors (in printed order)                                                                               |
+| -------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `tertRed`      | Red wine                    | dried fruit; leather; earth; mushroom; meat; tobacco; wet leaves; forest floor; caramel                      |
+| `tertWhite`    | White wine                  | dried fruit; orange marmalade; petrol (gasoline); cinnamon; ginger; nutmeg; almond; hazelnut; honey; caramel |
+| `tertOxidised` | Deliberately oxidised wines | almond; hazelnut; walnut; chocolate; coffee; caramel                                                         |
 
 ## Visibility rules
 
@@ -145,24 +145,24 @@ One shared content module owns the Level 2 Lexicon as `Category → Cluster → 
 
 Applies to both `nose.aromaCharacteristics` and `palate.flavourCharacteristics`.
 
-| Cluster | White | Rosé | Red |
-| --- | --- | --- | --- |
-| `redFruit` (Red fruit) | Hidden | Shown | Shown |
-| `blackFruit` (Black fruit) | Hidden | Hidden | Shown |
-| `tertRed` (Red wine) | Hidden | Hidden | Shown |
-| `tertWhite` (White wine) | Shown | Shown | Hidden |
-| `tertOxidised` (Deliberately oxidised wines) | Shown | Shown | Shown |
-| All other clusters | Shown | Shown | Shown |
+| Cluster                                      | White  | Rosé   | Red    |
+| -------------------------------------------- | ------ | ------ | ------ |
+| `redFruit` (Red fruit)                       | Hidden | Shown  | Shown  |
+| `blackFruit` (Black fruit)                   | Hidden | Hidden | Shown  |
+| `tertRed` (Red wine)                         | Hidden | Hidden | Shown  |
+| `tertWhite` (White wine)                     | Shown  | Shown  | Hidden |
+| `tertOxidised` (Deliberately oxidised wines) | Shown  | Shown  | Shown  |
+| All other clusters                           | Shown  | Shown  | Shown  |
 
 ### Style suggestion tags
 
 Style never hides descriptors; it only adds **suggestion tags** to clusters:
 
-| Style | Suggested clusters |
-| --- | --- |
-| `sparkling` | `yeast` (Yeast) |
-| `fortified` | `yeast` (Yeast) and `tertOxidised` (Deliberately oxidised wines) |
-| `still`, `sweet` | None |
+| Style            | Suggested clusters                                               |
+| ---------------- | ---------------------------------------------------------------- |
+| `sparkling`      | `yeast` (Yeast)                                                  |
+| `fortified`      | `yeast` (Yeast) and `tertOxidised` (Deliberately oxidised wines) |
+| `still`, `sweet` | None                                                             |
 
 ### Clearing rules when Classification changes
 

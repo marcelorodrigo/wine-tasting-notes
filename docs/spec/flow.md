@@ -10,27 +10,27 @@ Prototype that settled auto-advance, option-card selection, and motion: branch `
 
 The app has one Home entry screen, 17 required-or-optional question screens at most (16 when Tannin is hidden), and one Results screen. Each Field is one screen.
 
-| Stage | Screen | Notes |
-| --- | --- | --- |
-| Home | Entry screen | Start tasting, theme toggle, `legal.disclaimer` footer. Copy and onboarding content are specified later. |
-| Classification | Wine style | Required, no default. Order: Still, Sparkling, Sweet, Fortified. |
-| Classification | Wine colour | Required, no default. Order: White, Rosé, Red. |
-| Appearance | Clarity | Optional. |
-| Appearance | Intensity | Optional. |
-| Appearance | Colour | Optional. Palette follows Wine colour. |
-| Nose | Condition | Optional. |
-| Nose | Intensity | Optional. |
-| Nose | Aroma characteristics | Optional. Shared wheel picker from #204. |
-| Palate | Sweetness | Optional. |
-| Palate | Acidity | Optional. |
-| Palate | Tannin | Optional. Hidden for White and Rosé; shown for Red only. |
-| Palate | Alcohol | Optional. |
-| Palate | Body | Optional. |
-| Palate | Flavour intensity | Optional. |
-| Palate | Flavour characteristics | Optional. Shared wheel picker plus Same as nose control. |
-| Palate | Finish | Optional. |
-| Conclusions | Quality level | Optional. No fault checklist or branching. |
-| Results | Tasting note | Structured read-only note and output actions. |
+| Stage          | Screen                  | Notes                                                                                                    |
+| -------------- | ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| Home           | Entry screen            | Start tasting, theme toggle, `legal.disclaimer` footer. Copy and onboarding content are specified later. |
+| Classification | Wine style              | Required, no default. Order: Still, Sparkling, Sweet, Fortified.                                         |
+| Classification | Wine colour             | Required, no default. Order: White, Rosé, Red.                                                           |
+| Appearance     | Clarity                 | Optional.                                                                                                |
+| Appearance     | Intensity               | Optional.                                                                                                |
+| Appearance     | Colour                  | Optional. Palette follows Wine colour.                                                                   |
+| Nose           | Condition               | Optional.                                                                                                |
+| Nose           | Intensity               | Optional.                                                                                                |
+| Nose           | Aroma characteristics   | Optional. Shared wheel picker from #204.                                                                 |
+| Palate         | Sweetness               | Optional.                                                                                                |
+| Palate         | Acidity                 | Optional.                                                                                                |
+| Palate         | Tannin                  | Optional. Hidden for White and Rosé; shown for Red only.                                                 |
+| Palate         | Alcohol                 | Optional.                                                                                                |
+| Palate         | Body                    | Optional.                                                                                                |
+| Palate         | Flavour intensity       | Optional.                                                                                                |
+| Palate         | Flavour characteristics | Optional. Shared wheel picker plus Same as nose control.                                                 |
+| Palate         | Finish                  | Optional.                                                                                                |
+| Conclusions    | Quality level           | Optional. No fault checklist or branching.                                                               |
+| Results        | Tasting note            | Structured read-only note and output actions.                                                            |
 
 There are no section intro screens and no review or summary screen between Conclusions and Results. Unanswered and skipped fields are omitted from the Tasting note per ADR-0002. The Results note is the only summary.
 
@@ -210,19 +210,19 @@ Copy, Download, and Share all emit the same Markdown string produced by the sing
 
 Use `@ui-sdk/vue` entry imports for components before building custom UI. Import from component entries rather than the package root. Custom code is reserved for elements without a ui-sdk primitive, such as the radial wheel SVG, the Results note card typography, the legal disclaimer text, the inline classification prune status, and the segment overlay styling on `Progress`.
 
-| UI need | ui-sdk components |
-| --- | --- |
+| UI need                          | ui-sdk components                                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Single-select field option cards | `FieldSet`, `FieldLegend`, `Field`, `FieldLabel`, `FieldDescription`, `RadioGroup`, `Radio` (card visual with no visible radio dot or `RadioIndicator`) |
-| Field and option hints | `FieldDescription` or rendered slot content inside `Field`/`Radio` |
-| Multi-select descriptor cards | `ToggleGroup multiple`, `Toggle`, with clue text in rendered content |
-| Removable picks and Clear all | `Button` (or `Toggle` for descriptor selection; `Button` for removal) |
-| Cluster and Review picks sheets | `Dialog`, `DialogBackdrop`, `DialogContent`, `DialogTitle`, `DialogClose`, with `presentation="auto"` or `"sheet"` |
-| Progress indicator | `Progress`, `ProgressLabel`, `ProgressTrack`, `ProgressIndicator`, with `get-value-label` and localized `locale`/`format` |
-| Header and action buttons | `Button` (Back, Start over, Skip/Next, Clear answer, Copy, Download, Share, Edit answers) |
-| Theme toggle | `Toggle` or `Button` plus `createColorScheme` and `Preferences` |
-| Start over confirmation | `AlertDialog` or `createConfirm` via `OverlayHost` |
-| Copy/download/share feedback | `ToastRegion`, `Toast`, `toast` with localized labels and `pendingAnnouncement` |
-| Descriptor wheel | Custom SVG and button markup following ui-sdk custom-component guidance; no shipped primitive covers a radial cluster wheel |
+| Field and option hints           | `FieldDescription` or rendered slot content inside `Field`/`Radio`                                                                                      |
+| Multi-select descriptor cards    | `ToggleGroup multiple`, `Toggle`, with clue text in rendered content                                                                                    |
+| Removable picks and Clear all    | `Button` (or `Toggle` for descriptor selection; `Button` for removal)                                                                                   |
+| Cluster and Review picks sheets  | `Dialog`, `DialogBackdrop`, `DialogContent`, `DialogTitle`, `DialogClose`, with `presentation="auto"` or `"sheet"`                                      |
+| Progress indicator               | `Progress`, `ProgressLabel`, `ProgressTrack`, `ProgressIndicator`, with `get-value-label` and localized `locale`/`format`                               |
+| Header and action buttons        | `Button` (Back, Start over, Skip/Next, Clear answer, Copy, Download, Share, Edit answers)                                                               |
+| Theme toggle                     | `Toggle` or `Button` plus `createColorScheme` and `Preferences`                                                                                         |
+| Start over confirmation          | `AlertDialog` or `createConfirm` via `OverlayHost`                                                                                                      |
+| Copy/download/share feedback     | `ToastRegion`, `Toast`, `toast` with localized labels and `pendingAnnouncement`                                                                         |
+| Descriptor wheel                 | Custom SVG and button markup following ui-sdk custom-component guidance; no shipped primitive covers a radial cluster wheel                             |
 
 ## Owned elsewhere and deferred items
 

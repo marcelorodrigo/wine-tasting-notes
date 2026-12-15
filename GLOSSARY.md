@@ -73,18 +73,21 @@ _Avoid_: Bottle details
 
 **Appearance**:
 The visual **Section**.
+
 - **Clarity**: `clear`, `hazy` (hint `faulty?`)
 - **Intensity**: `pale`, `medium`, `deep`
 - **Colour**: palette by **Wine colour** — white: `lemon-green`, `lemon`, `gold`, `amber`, `brown`; rosé: `pink`, `pink-orange`, `orange`; red: `purple`, `ruby`, `garnet`, `tawny`, `brown`
 
 **Nose**:
 The smell **Section**.
+
 - **Condition**: `clean`, `unclean` (hint `faulty?`)
 - **Intensity**: `light`, `medium`, `pronounced`
 - **Aroma characteristics**: multi-select **Descriptors** from the **Lexicon**
 
 **Palate**:
 The taste **Section**.
+
 - **Sweetness**: `dry`, `off-dry`, `medium`, `sweet`
 - **Acidity**: `low`, `medium`, `high`
 - **Tannin**: `low`, `medium`, `high`; shown for **Red** wines only, hidden for **White** and **Rosé**
@@ -96,6 +99,7 @@ The taste **Section**.
 
 **Conclusions**:
 The assessment **Section**.
+
 - **Quality level**: `faulty`, `poor`, `acceptable`, `good`, `very good`, `outstanding`
 
 ### Lexicon
