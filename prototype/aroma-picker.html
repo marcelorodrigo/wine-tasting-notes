@@ -260,19 +260,35 @@
   .hub-eyebrow { font-size: 8.5px; font-weight: 800; letter-spacing: .1em; fill: var(--muted); }
   .hub-count { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
 
-  /* ── Sheet (variant A) ─────────────────────────────────────── */
-  .sheet-layer { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; z-index: 5; }
-  .sheet-scrim { position: absolute; inset: 0; background: rgba(30, 18, 14, .34); }
+  /* ── Bottom sheets overlay (variant A) ─────────────────────── */
+  .sheet-layer {
+    position: absolute; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .sheet-scrim { position: absolute; inset: 0; background: rgba(30, 18, 14, .42); }
   .sheet {
     position: relative; background: var(--surface); border-top-left-radius: 22px;
     border-top-right-radius: 22px; border-top: 1px solid var(--border);
-    box-shadow: 0 -12px 30px rgba(40, 20, 15, .2); max-height: 80%;
+    box-shadow: 0 -12px 30px rgba(40, 20, 15, .24); max-height: 82%;
     display: flex; flex-direction: column; padding: 12px 16px 14px;
+  }
+  .sheet:focus { outline: none; }
+  .sheet-layer.is-entering .sheet-scrim { animation: scrim-fade-in .22s ease both; }
+  .sheet-layer.is-entering .sheet { animation: sheet-slide-up .28s cubic-bezier(.22, .9, .3, 1) both; }
+  @keyframes sheet-slide-up { from { transform: translateY(102%); } to { transform: translateY(0); } }
+  @keyframes scrim-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet-layer.is-entering .sheet,
+    .sheet-layer.is-entering .sheet-scrim { animation: none; }
   }
   .sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .sheet-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   .sheet-title h2 { margin: 2px 0 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; line-height: 1.15; }
-  .sheet-scroll { overflow-y: auto; margin-top: 10px; padding-bottom: 2px; }
+  .sheet-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 10px; padding-bottom: 2px; }
+  .sheet-hint { flex: none; margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .sheet-empty { margin: 0; padding: 16px 0 8px; font-size: 13px; color: var(--muted); }
+  .selected-sheet .cluster-block { padding: 11px 0 5px; }
+  .selected-sheet .cluster-block:last-child { border-bottom: 0; }
 
   /* ── Cluster list + chips ──────────────────────────────────── */
   .cluster-block { padding: 13px 0 6px; border-bottom: 1px solid var(--border); }
@@ -303,6 +319,16 @@
 
   /* ── Tray ──────────────────────────────────────────────────── */
   .tray { flex: none; border-top: 1px solid var(--border); background: var(--surface); padding: 5px 16px 6px; }
+  .tray[hidden] { display: none; }
+  .tray.tray-a { border-top: 0; background: var(--bg); padding: 4px 16px 0; }
+  .selected-summary {
+    width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface); font-size: 13px; font-weight: 700; color: var(--ink);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .selected-summary:hover { border-color: var(--muted); }
+  .ss-action { color: var(--accent); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .tray-head {
     display: flex; align-items: center; justify-content: space-between; min-height: 17px;
     font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
@@ -354,6 +380,7 @@
   <div class="picker-body" id="picker-body"></div>
   <div class="tray" id="tray"></div>
   <div class="action-bar" id="action-bar"></div>
+  <div id="sheet-root"></div>
 </div>
 
 <div class="proto-switcher" id="proto-switcher" role="group" aria-label="Prototype variant switcher">
@@ -513,6 +540,7 @@
     palate: new Set(),
     sameAsNose: false,
     aCluster: null,
+    selectedOpen: false,
     bCategory: 'primary',
     cCategory: 'primary',
     notice: '',
@@ -529,6 +557,7 @@
   function setStep(step) {
     state.step = step;
     state.aCluster = null;
+    state.selectedOpen = false;
     renderAll({ resetScroll: true });
   }
   function setNotice(message) {
@@ -621,13 +650,14 @@
   function chipHTML(item, selected, opts = {}) {
     const locked = Boolean(opts.locked);
     const focus = `chip-${item.id}`;
+    const label = opts.plain ? item.label : trayLabel(item);
     if (opts.static) {
-      return `<span class="chip is-selected is-static"><span class="chip-dot" style="--c:${item.cluster.color}"></span>${esc(trayLabel(item))}</span>`;
+      return `<span class="chip is-selected is-static"><span class="chip-dot" style="--c:${item.cluster.color}"></span>${esc(label)}</span>`;
     }
     if (opts.removable) {
       return `<button type="button" class="chip is-selected" data-remove="${item.id}" data-focus="${focus}" ` +
         `aria-label="Remove ${esc(item.label)} (${esc(item.cluster.label)})">` +
-        `<span class="chip-dot" style="--c:${item.cluster.color}"></span>${esc(trayLabel(item))}` +
+        `<span class="chip-dot" style="--c:${item.cluster.color}"></span>${esc(label)}` +
         `<span class="chip-x" aria-hidden="true">×</span></button>`;
     }
     return `<button type="button" class="chip${selected ? ' is-selected' : ''}" data-toggle-desc="${item.id}" ` +
@@ -678,8 +708,6 @@
         `</g>`;
     }).join('');
 
-    const openCluster = state.aCluster ? CLUSTER_INDEX.get(state.aCluster) : null;
-    const hasSheet = openCluster && isClusterVisible(openCluster.id, state.colour);
     const svg = `<svg viewBox="0 0 360 360" class="wheel" role="group" aria-label="${state.step === 'nose' ? 'Aroma' : 'Flavour'} groups wheel">
       ${catArcs}${wedges}
       <circle cx="${cx}" cy="${cy}" r="${R_HUB}" class="wheel-hub"/>
@@ -687,30 +715,105 @@
       <text x="${cx}" y="${cy + 10}" class="hub-count" text-anchor="middle">${set.size} picked</text>
     </svg>`;
 
-    let sheet = '';
-    if (hasSheet) {
-      const suggested = STYLE_SUGGESTIONS[state.style].includes(openCluster.id);
-      sheet = `<div class="sheet-layer">
-        <div class="sheet-scrim" data-sheet-close></div>
-        <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(openCluster.label)} descriptors">
-          <div class="sheet-head">
-            <div class="sheet-title">
-              <span class="sheet-eyebrow" style="color:${openCluster.catColor}">${esc(openCluster.catLabel)}${suggested ? ' · suggested for ' + esc(styleLabel()) : ''}</span>
-              <h2>${esc(openCluster.label)}</h2>
-            </div>
-            <button type="button" class="icon-btn" data-sheet-close data-focus="sheet-close" aria-label="Close ${esc(openCluster.label)}">${CLOSE_ICON}</button>
-          </div>
-          <div class="sheet-scroll">
-            <div class="chip-cloud">${openCluster.items.map(i => chipHTML(i, set.has(i.id), { locked })).join('')}</div>
-          </div>
-        </div>
-      </div>`;
-    }
-
     return `<div class="a-wrap">
       <div class="wheel-box">${svg}</div>
       <p class="a-hint">Tap a group on the wheel to pick its descriptors.</p>
-    </div>${sheet}`;
+    </div>`;
+  }
+
+  function clusterSheet(cluster, set, locked, animate) {
+    const suggested = STYLE_SUGGESTIONS[state.style].includes(cluster.id);
+    return `<div class="sheet-layer${animate ? ' is-entering' : ''}">
+      <div class="sheet-scrim" data-sheet-close></div>
+      <div class="sheet" role="dialog" aria-modal="true" tabindex="-1" aria-label="${esc(cluster.label)} descriptors">
+        <div class="sheet-head">
+          <div class="sheet-title">
+            <span class="sheet-eyebrow" style="color:${cluster.catColor}">${esc(cluster.catLabel)}${suggested ? ' · suggested for ' + esc(styleLabel()) : ''}</span>
+            <h2>${esc(cluster.label)}</h2>
+          </div>
+          <button type="button" class="icon-btn" data-sheet-close data-focus="sheet-close" aria-label="Close ${esc(cluster.label)}">${CLOSE_ICON}</button>
+        </div>
+        <div class="sheet-scroll">
+          <div class="chip-cloud">${cluster.items.map(i => chipHTML(i, set.has(i.id), { locked })).join('')}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function selectedSheet(set, locked, animate) {  
+    const groups = [];
+    for (const cat of CATEGORIES) {
+      for (const cluster of cat.clusters) {
+        const items = cluster.items.filter(i => set.has(i.id));
+        if (items.length) groups.push({ cluster, items });
+      }
+    }
+    const count = groups.reduce((n, g) => n + g.items.length, 0);
+    const hint = count === 0
+      ? (locked ? 'No aroma picks on the Nose step yet.' : 'Pick a group on the wheel to add descriptors.')
+      : locked
+        ? 'Mirrored from the Nose. Use Edit separately to change these picks.'
+        : 'Tap a chip to remove it. Changes apply straight away.';
+    const list = groups.length
+      ? groups.map(g => `<section class="cluster-block">
+          <div class="cluster-head">
+            <span class="cluster-dot" style="--c:${g.cluster.color}"></span>
+            <h3>${esc(g.cluster.label)}</h3>
+            <span class="picks-tag">${esc(g.cluster.catLabel)}</span>
+          </div>
+          <div class="chip-cloud">${g.items.map(i => chipHTML(i, true, locked ? { static: true, plain: true } : { removable: true, plain: true })).join('')}</div>
+        </section>`).join('')
+      : '<p class="sheet-empty">No descriptors selected yet.</p>';
+    return `<div class="sheet-layer${animate ? ' is-entering' : ''}">
+      <div class="sheet-scrim" data-sheet-close></div>
+      <div class="sheet selected-sheet" role="dialog" aria-modal="true" tabindex="-1" aria-label="Selected descriptors">
+        <div class="sheet-head">
+          <div class="sheet-title">
+            <span class="sheet-eyebrow">${locked ? 'Same as nose · ' : ''}${count} selected</span>
+            <h2>Review picks</h2>
+          </div>
+          <button type="button" class="icon-btn" data-sheet-close data-focus="sheet-close" aria-label="Close selected descriptors">${CLOSE_ICON}</button>
+        </div>
+        <div class="sheet-scroll">${list}</div>
+        <p class="sheet-hint">${hint}</p>
+      </div>
+    </div>`;
+  }
+
+  function renderOverlay() {
+    const root = document.getElementById('sheet-root');
+    const prevKey = root.dataset.key || '';
+    const prevScrollEl = root.querySelector('.sheet-scroll');
+    const prevScroll = prevScrollEl ? prevScrollEl.scrollTop : 0;
+
+    let key = '';
+    let html = '';
+    if (state.variant === 'A') {
+      const set = selectedSet();
+      const locked = isLocked();
+      if (state.aCluster) {
+        const cluster = CLUSTER_INDEX.get(state.aCluster);
+        if (cluster && isClusterVisible(cluster.id, state.colour)) {
+          key = `cluster:${cluster.id}`;
+          html = clusterSheet(cluster, set, locked, prevKey !== key);
+        }
+      } else if (state.selectedOpen) {
+        key = 'selected';
+        html = selectedSheet(set, locked, prevKey !== key);
+      }
+    }
+
+    root.dataset.key = key;
+    root.innerHTML = html;
+    if (key && prevKey === key) {
+      const sc = root.querySelector('.sheet-scroll');
+      if (sc) sc.scrollTop = prevScroll;
+    }
+  }
+
+  function focusSheet() {
+    const sheet = document.querySelector('#sheet-root .sheet');
+    if (sheet) sheet.focus({ preventScroll: true });
   }
 
   // ── Variant B: category-first grouped list + wheel overview ────────────
@@ -878,21 +981,34 @@
     const set = selectedSet();
     const selectedItems = ALL_ITEMS.filter(i => set.has(i.id));
     const locked = isLocked();
-    let trayInner;
-    if (!selectedItems.length) {
-      trayInner = `<div class="tray-empty">${locked ? 'Same as nose — no aroma picks to mirror yet' : 'No descriptors selected yet'}</div>`;
+    const trayEl = document.getElementById('tray');
+    if (state.variant === 'A') {
+      trayEl.className = 'tray tray-a';
+      trayEl.hidden = selectedItems.length === 0;
+      trayEl.innerHTML = selectedItems.length
+        ? `<button type="button" class="selected-summary" data-open-selected data-focus="open-selected" aria-haspopup="dialog">` +
+          `<span class="ss-title">Selected — ${selectedItems.length}</span>` +
+          `<span class="ss-action">Review picks <span aria-hidden="true">›</span></span></button>`
+        : '';
     } else {
-      trayInner = `<div class="tray-chips">${selectedItems.map(i =>
-        chipHTML(i, true, locked ? { static: true } : { removable: true })
-      ).join('')}</div>`;
+      trayEl.className = 'tray';
+      trayEl.hidden = false;
+      let trayInner;
+      if (!selectedItems.length) {
+        trayInner = `<div class="tray-empty">${locked ? 'Same as nose — no aroma picks to mirror yet' : 'No descriptors selected yet'}</div>`;
+      } else {
+        trayInner = `<div class="tray-chips">${selectedItems.map(i =>
+          chipHTML(i, true, locked ? { static: true } : { removable: true })
+        ).join('')}</div>`;
+      }
+      trayEl.innerHTML = `
+        <div class="tray-head">
+          <span>Selected — ${selectedItems.length}</span>
+          ${locked ? '<span class="linked-badge">Same as nose</span>' : ''}
+        </div>
+        ${trayInner}
+      `;
     }
-    document.getElementById('tray').innerHTML = `
-      <div class="tray-head">
-        <span>Selected — ${selectedItems.length}</span>
-        ${locked ? '<span class="linked-badge">Same as nose</span>' : ''}
-      </div>
-      ${trayInner}
-    `;
 
     document.getElementById('action-bar').innerHTML = isNose
       ? `<button type="button" class="btn btn-primary" data-next data-focus="next">Next: Palate flavours →</button>`
@@ -906,10 +1022,6 @@
     const body = document.getElementById('picker-body');
     const prevB = body.querySelector('.b-scroll');
     const prevScroll = prevB ? prevB.scrollTop : body.scrollTop;
-    const prevSheet = body.querySelector('.sheet-scroll');
-    const prevSheetScroll = prevSheet ? prevSheet.scrollTop : 0;
-    const prevOpen = body.dataset.openCluster || '';
-    const openCluster = state.aCluster || '';
 
     body.dataset.variant = state.variant;
     body.dataset.locked = String(isLocked());
@@ -921,15 +1033,13 @@
     } else {
       body.scrollTop = opts.resetScroll ? 0 : prevScroll;
     }
-    const sheet = body.querySelector('.sheet-scroll');
-    if (sheet) sheet.scrollTop = prevOpen === openCluster ? prevSheetScroll : 0;
-    body.dataset.openCluster = openCluster;
   }
 
   function renderAll(opts = {}) {
     const focusKey = activeFocusKey();
     renderChrome();
     drawPicker({ resetScroll: Boolean(opts.resetScroll) });
+    renderOverlay();
     restoreFocus(focusKey);
   }
 
@@ -951,11 +1061,10 @@
     const index = VARIANT_KEYS.indexOf(state.variant);
     const next = (index + delta + VARIANT_KEYS.length) % VARIANT_KEYS.length;
     state.variant = VARIANT_KEYS[next];
+    state.aCluster = null;
+    state.selectedOpen = false;
     syncUrl();
-    const focusKey = activeFocusKey();
-    renderChrome();
-    drawPicker({ resetScroll: true });
-    restoreFocus(focusKey);
+    renderAll({ resetScroll: true });
   }
 
   // ── Events ──────────────────────────────────────────────────────────────
@@ -963,7 +1072,8 @@
     '[data-style]', '[data-colour]', '[data-theme-toggle]', '[data-reset]',
     '[data-back]', '[data-next]', '[data-same-toggle]', '[data-edit-separately]',
     '[data-remove]', '[data-toggle-desc]', '[data-cluster-open]', '[data-sheet-close]',
-    '[data-b-tab]', '[data-c-cat]', '[data-switcher-prev]', '[data-switcher-next]'
+    '[data-open-selected]', '[data-b-tab]', '[data-c-cat]',
+    '[data-switcher-prev]', '[data-switcher-next]'
   ].join(',');
 
   document.addEventListener('click', event => {
@@ -997,6 +1107,7 @@
       state.palate.clear();
       state.sameAsNose = false;
       state.aCluster = null;
+      state.selectedOpen = false;
       state.cCategory = 'primary';
       state.bCategory = 'primary';
       setNotice('Cleared all picks.');
@@ -1041,6 +1152,7 @@
       if (isLocked()) return;
       selectedSet().delete(el.dataset.remove);
       renderAll();
+      if ((state.aCluster || state.selectedOpen) && !(document.activeElement && document.activeElement.closest('#sheet-root'))) focusSheet();
       return;
     }
     if (el.matches('[data-toggle-desc]')) {
@@ -1054,25 +1166,29 @@
     if (el.matches('[data-cluster-open]')) {
       if (isLocked()) return;
       const id = el.dataset.clusterOpen;
-      state.aCluster = state.aCluster === id ? null : id;
-      const focusKey = activeFocusKey();
-      drawPicker();
-      restoreFocus(focusKey);
+      const opening = state.aCluster !== id;
+      state.aCluster = opening ? id : null;
+      state.selectedOpen = false;
+      renderAll();
+      if (opening) focusSheet();
+      else restoreFocus(`wedge-${id}`);
+      return;
+    }
+    if (el.matches('[data-open-selected]')) {
+      state.aCluster = null;
+      state.selectedOpen = true;
+      renderAll();
+      focusSheet();
       return;
     }
     if (el.matches('[data-sheet-close]')) {
-      const wasButton = el.dataset.focus === 'sheet-close';
-      const closedId = state.aCluster;
+      const closedCluster = state.aCluster;
+      const wasSelected = state.selectedOpen;
       state.aCluster = null;
-      const focusKey = wasButton ? null : activeFocusKey();
-      drawPicker();
-      if (wasButton && closedId) {
-        const wedge = [...document.querySelectorAll('[data-cluster-open]')]
-          .find(w => w.dataset.clusterOpen === closedId);
-        if (wedge) wedge.focus({ preventScroll: true });
-      } else {
-        restoreFocus(focusKey);
-      }
+      state.selectedOpen = false;
+      renderAll();
+      if (closedCluster) restoreFocus(`wedge-${closedCluster}`);
+      else if (wasSelected) restoreFocus('open-selected');
       return;
     }
     if (el.matches('[data-b-tab]')) {
@@ -1105,13 +1221,14 @@
       cycleVariant(event.key === 'ArrowRight' ? 1 : -1);
       return;
     }
-    if (event.key === 'Escape' && state.aCluster) {
-      const closedId = state.aCluster;
+    if (event.key === 'Escape' && (state.aCluster || state.selectedOpen)) {
+      const closedCluster = state.aCluster;
+      const wasSelected = state.selectedOpen;
       state.aCluster = null;
-      drawPicker();
-      const wedge = [...document.querySelectorAll('[data-cluster-open]')]
-        .find(w => w.dataset.clusterOpen === closedId);
-      if (wedge) wedge.focus({ preventScroll: true });
+      state.selectedOpen = false;
+      renderAll();
+      if (closedCluster) restoreFocus(`wedge-${closedCluster}`);
+      else if (wasSelected) restoreFocus('open-selected');
       return;
     }
     if ((event.key === 'Enter' || event.key === ' ') && document.activeElement &&
