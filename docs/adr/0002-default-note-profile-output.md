@@ -59,3 +59,7 @@ Good.
 
 - Issue #208 defines the exact template contract and sentence templates against this locked shape.
 - Issue #207 owns the copy/download/share UI interactions that present the generated text.
+
+## Export format (added by #207)
+
+Copy, Download, and Share all emit the same Markdown string of the Tasting note, and Download saves a `.md` file. The content shape above is unchanged; exact Markdown syntax, heading levels, and filename convention belong to issue #208.
