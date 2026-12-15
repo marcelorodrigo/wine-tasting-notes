@@ -21,6 +21,8 @@
       then the next screen settles. Under reduced motion the choice animation and screen transition are
       skipped; steps change instantly.
     - Step changes move focus to the next h1 and announce section/position in a polite live region.
+    - Option cards show selection through the accent card state + choice animation only; no visible
+      radio dot (ARIA radio-group semantics and keyboard behaviour remain).
     - Back editing: re-activating any option (including the selected one) advances; Clear answer
       restores Skip on optional screens; Back preserves answers and scroll.
     - Harness-only: dashed Prototype strip, readout mirrors, and floating variant switcher.
@@ -211,12 +213,6 @@
     background: color-mix(in srgb, var(--accent) 9%, var(--surface));
     box-shadow: inset 0 0 0 1px var(--accent);
   }
-  .opt-dot {
-    width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none;
-    margin-top: 1px; display: inline-flex; align-items: center; justify-content: center;
-  }
-  .opt.is-selected .opt-dot { border-color: var(--accent); }
-  .opt.is-selected .opt-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
   .opt-swatch {
     width: 18px; height: 18px; border-radius: 50%; flex: none; margin-top: 1px;
     border: 1px solid rgba(0, 0, 0, .14);
@@ -372,12 +368,6 @@
     35% { transform: translateY(-3px) scale(1.025); box-shadow: inset 0 0 0 1px var(--accent), 0 10px 22px color-mix(in srgb, var(--accent) 24%, transparent); }
     70% { transform: translateY(-1px) scale(1.008); }
     100% { transform: translateY(0) scale(1); box-shadow: inset 0 0 0 1px var(--accent); }
-  }
-  .opt.is-choosing .opt-dot::after { animation: dot-pop var(--flash-ms, 220ms) ease-out both; }
-  @keyframes dot-pop {
-    0% { transform: scale(0); }
-    55% { transform: scale(1.35); }
-    100% { transform: scale(1); }
   }
 
   /* Screen transitions */
@@ -891,12 +881,12 @@ function questionHtml() {
       : (step.options[0] && step.options[0].id);
     const options = step.options.map(opt => {
       const sel = selected === opt.id;
-      const marker = opt.swatch
+      const swatch = opt.swatch
         ? `<span class="opt-swatch" style="background:${opt.swatch}" aria-hidden="true"></span>`
-        : `<span class="opt-dot" aria-hidden="true"></span>`;
+        : '';
       const choosing = flashing === opt.id && choiceAnim;
       return `<button type="button" role="radio" aria-checked="${sel}" tabindex="${opt.id === tabStop ? '0' : '-1'}" class="opt${sel ? ' is-selected' : ''}${choosing ? ` is-choosing choice-${choiceAnim}` : ''}" data-action="select-option" data-option="${escapeHtml(opt.id)}">` +
-        marker +
+        swatch +
         `<span class="opt-copy"><span class="opt-label">${escapeHtml(opt.label)}</span>` +
         (opt.cue ? `<span class="opt-cue">${escapeHtml(opt.cue)}</span>` : '') +
         `</span></button>`;
