@@ -1,0 +1,1132 @@
+<!doctype html>
+<!--
+  THROWAWAY PROTOTYPE for issue #204 — mobile aroma/flavour picker.
+  Question: what should the shared aroma/flavour picker look and behave like on a phone?
+  Variants (bottom switcher, or ?variant=A|B|C):
+    A — Radial aroma wheel; tap a group wedge -> descriptor bottom sheet.
+    B — Category-first grouped list with a compact wheel overview.
+    C — Category wheel + inline grouped descriptor list (hybrid).
+  Not production code; never merge into the app. State lives in memory only.
+  Descriptor data is the Level 2 lexicon from the research brief (#202).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prototype — mobile aroma picker</title>
+<style>
+  :root {
+    --page: #f6eee8;
+    --bg: #fffaf6;
+    --surface: #ffffff;
+    --surface-2: #f4eae3;
+    --ink: #2b1d17;
+    --muted: #7d685d;
+    --border: #e6d7cd;
+    --accent: #b84a66;
+    --focus: #2f6fed;
+    --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  html[data-theme="dark"] {
+    --page: #120e0c;
+    --bg: #1b1512;
+    --surface: #241c18;
+    --surface-2: #2e2521;
+    --ink: #f5ede7;
+    --muted: #b9a79c;
+    --border: #3c302a;
+    --accent: #b84a66;
+    --focus: #8fb4ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    height: 100dvh;
+    overflow: auto;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    background-color: var(--page);
+    background-image:
+      radial-gradient(620px 400px at 10% 6%, color-mix(in srgb, #d98a9e 22%, transparent), transparent 65%),
+      radial-gradient(560px 440px at 90% 94%, color-mix(in srgb, #e0b070 22%, transparent), transparent 65%);
+    background-attachment: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 10px 64px;
+  }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ── Phone shell ───────────────────────────────────────────── */
+  .phone {
+    width: min(390px, 100vw);
+    height: 100%;
+    max-height: 860px;
+    min-height: 600px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 32px;
+    box-shadow: 0 26px 60px rgba(46, 24, 16, .18);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  @media (max-width: 520px) {
+    body { padding: 0 0 64px; align-items: stretch; justify-content: flex-start; }
+    .phone {
+      width: 100%;
+      max-height: none;
+      min-height: 0;
+      border-radius: 0;
+      border: 0;
+      box-shadow: none;
+    }
+  }
+
+  /* ── Prototype-only context strip ──────────────────────────── */
+  .proto-bar {
+    flex: none;
+    background: var(--surface-2);
+    border-bottom: 1px dashed var(--border);
+    padding: 6px 12px 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .proto-top { display: flex; align-items: center; gap: 7px; }
+  .proto-badge {
+    font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--bg); background: var(--ink); padding: 3px 7px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .proto-state {
+    font-size: 10.5px; color: var(--muted); margin-right: auto;
+    font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .proto-btn {
+    min-height: 30px; min-width: 30px; border: 1px solid var(--border);
+    background: var(--surface); border-radius: 8px; font-size: 11.5px; font-weight: 600;
+    padding: 0 8px; cursor: pointer; flex: none;
+  }
+  .proto-filters { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .seg {
+    display: inline-flex; align-items: center; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px; padding: 1px; gap: 2px;
+  }
+  .seg-btn {
+    min-height: 29px; border: 0; border-radius: 8px; background: transparent;
+    font-size: 11px; font-weight: 600; padding: 0 6px; cursor: pointer; white-space: nowrap;
+  }
+  .seg-btn.is-on { background: var(--ink); color: var(--bg); }
+  .proto-note { margin: 0; font-size: 10.5px; color: var(--muted); line-height: 1.3; min-height: 14px; }
+  .proto-note.is-notice { color: var(--accent); font-weight: 700; }
+
+  /* ── Question header ───────────────────────────────────────── */
+  .q-head { flex: none; padding: 4px 16px 6px; }
+  .q-crumbs { display: flex; align-items: center; gap: 6px; min-height: 44px; }
+  .icon-btn {
+    width: 44px; height: 44px; min-width: 44px; display: inline-flex; align-items: center;
+    justify-content: center; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--surface); cursor: pointer; padding: 0;
+  }
+  .icon-btn.back { border: 0; background: transparent; margin-left: -10px; }
+  .icon-btn:disabled { opacity: .3; cursor: default; }
+  .q-eyebrow {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--accent);
+  }
+  .q-optional {
+    margin-left: auto; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--muted);
+  }
+  .q-head h1 {
+    margin: 2px 0 3px; font-family: var(--font-display); font-size: 23px;
+    font-weight: 600; line-height: 1.14; letter-spacing: -.01em;
+  }
+  .q-help { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+  /* ── Same as nose ──────────────────────────────────────────── */
+  .same-slot { flex: none; }
+  .same-card {
+    display: flex; align-items: center; gap: 8px;
+    margin: 4px 16px 6px; padding: 5px 10px 5px 6px;
+    border: 1px solid var(--border); border-radius: 14px; background: var(--surface);
+  }
+  .same-card.is-on {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  }
+  .switch {
+    width: 48px; height: 44px; min-width: 48px; border: 0; background: transparent;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .switch-track {
+    width: 42px; height: 26px; border-radius: 999px; background: var(--surface-2);
+    border: 1px solid var(--border); display: inline-flex; align-items: center;
+    padding: 2px; transition: background .15s ease, border-color .15s ease;
+  }
+  .switch-knob {
+    width: 20px; height: 20px; border-radius: 50%; background: var(--surface);
+    box-shadow: 0 1px 3px rgba(30, 15, 10, .25); transition: transform .15s ease;
+  }
+  .same-card.is-on .switch-track { background: var(--accent); border-color: var(--accent); }
+  .same-card.is-on .switch-knob { transform: translateX(16px); }
+  .switch:disabled { cursor: default; opacity: .55; }
+  .same-copy { flex: 1; min-width: 0; line-height: 1.2; }
+  .same-copy strong { display: block; font-size: 13.5px; font-weight: 700; }
+  .same-copy span { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .link-btn {
+    flex: none; min-height: 44px; padding: 0 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface); font-size: 12px;
+    font-weight: 700; cursor: pointer;
+  }
+
+  /* ── Picker body ───────────────────────────────────────────── */
+  .picker-body { flex: 1 1 auto; min-height: 0; position: relative; }
+  .picker-body[data-variant="A"] { overflow: hidden; display: flex; flex-direction: column; }
+  .a-wrap {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 2px 16px 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    container-type: size;
+  }
+  .wheel-box { width: clamp(260px, min(100%, calc(100cqh - 26px)), 352px); margin-top: auto; }
+  .wheel { display: block; width: 100%; height: auto; overflow: visible; }
+  .a-hint { margin: 4px 0 auto; font-size: 11.5px; color: var(--muted); text-align: center; }
+
+  .picker-body[data-variant="B"] { overflow: hidden; display: flex; flex-direction: column; }
+  .b-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; -webkit-overflow-scrolling: touch; }
+  .b-overview {
+    display: flex; gap: 12px; align-items: center; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 18px; padding: 9px 14px; margin: 6px 0 8px;
+  }
+  .ov-wheel { width: 104px; height: 104px; flex: none; }
+  .ov-wedge { fill: var(--c); fill-opacity: .22; stroke: var(--surface); stroke-width: 1.5; }
+  .ov-wedge.has-picks { fill-opacity: .9; }
+  .ov-cat { fill: var(--c); fill-opacity: .5; }
+  .ov-hub { fill: var(--surface-2); stroke: var(--border); }
+  .ov-title { margin: 0; font-weight: 700; font-size: 13px; }
+  .ov-sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  .ov-hint { margin: 5px 0 0; font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .b-tabs {
+    position: sticky; top: 0; z-index: 3; display: flex; gap: 6px;
+    padding: 8px 16px; margin: 0 -16px; background: var(--bg);
+  }
+  .b-tab {
+    flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface); font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    cursor: pointer; padding: 0 6px;
+  }
+  .b-tab.is-on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .b-tab .chip-dot { width: 8px; height: 8px; }
+  .b-tab-count {
+    background: var(--accent); color: #fff; border-radius: 999px; font-size: 10.5px;
+    padding: 1px 6px; font-weight: 700;
+  }
+  .b-tab.is-on .b-tab-count { background: var(--bg); color: var(--ink); }
+  .cat-def { margin: 6px 0 2px; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+  .cat-def strong { color: var(--ink); font-weight: 700; }
+
+  .picker-body[data-variant="C"] { overflow-y: auto; padding: 0 16px 14px; -webkit-overflow-scrolling: touch; }
+  .c-wheel-box { width: min(100%, 212px); margin: 2px auto 0; }
+  .c-list { padding-bottom: 2px; }
+  .c-cat-head { margin: 4px 0 0; }
+  .c-cat-head h2 { margin: 0 0 2px; font-family: var(--font-display); font-size: 21px; font-weight: 600; }
+  .c-cat-head p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+  /* ── Shared wheel styling ──────────────────────────────────── */
+  .wheel text { font-family: var(--font-sans); }
+  .wedge-group { cursor: pointer; outline: none; }
+  .wedge-group .wedge {
+    fill: var(--c); fill-opacity: .22; stroke: var(--surface); stroke-width: 2.5;
+    transition: fill-opacity .12s ease;
+  }
+  .wedge-group.has-picks .wedge { fill-opacity: .5; }
+  .wedge-group.has-picks .wedge-label { font-weight: 800; }
+  .wedge-group.is-active .wedge { fill-opacity: .66; stroke: var(--ink); stroke-width: 3; }
+  .wedge-group:hover .wedge { fill-opacity: .42; }
+  .wedge-group:focus-visible .wedge { stroke: var(--ink); stroke-width: 3.5; }
+  .wedge-group[aria-disabled="true"] { cursor: default; opacity: .65; }
+  .cat-ring { fill: var(--c); fill-opacity: .17; }
+  .cat-label { font-size: 8px; font-weight: 700; fill: var(--ink); opacity: .78; letter-spacing: .02em; }
+  .wedge-label { font-size: 11px; font-weight: 600; fill: var(--ink); pointer-events: none; }
+  .c-label { font-size: 14.5px; font-weight: 700; fill: var(--ink); pointer-events: none; }
+  .c-sub { font-size: 10.5px; font-weight: 600; fill: var(--ink); opacity: .72; }
+  .wheel-hub { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; }
+  .hub-eyebrow { font-size: 8.5px; font-weight: 800; letter-spacing: .1em; fill: var(--muted); }
+  .hub-count { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+
+  /* ── Sheet (variant A) ─────────────────────────────────────── */
+  .sheet-layer { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; z-index: 5; }
+  .sheet-scrim { position: absolute; inset: 0; background: rgba(30, 18, 14, .34); }
+  .sheet {
+    position: relative; background: var(--surface); border-top-left-radius: 22px;
+    border-top-right-radius: 22px; border-top: 1px solid var(--border);
+    box-shadow: 0 -12px 30px rgba(40, 20, 15, .2); max-height: 80%;
+    display: flex; flex-direction: column; padding: 12px 16px 14px;
+  }
+  .sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .sheet-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .sheet-title h2 { margin: 2px 0 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; line-height: 1.15; }
+  .sheet-scroll { overflow-y: auto; margin-top: 10px; padding-bottom: 2px; }
+
+  /* ── Cluster list + chips ──────────────────────────────────── */
+  .cluster-block { padding: 13px 0 6px; border-bottom: 1px solid var(--border); }
+  .cluster-block:last-child { border-bottom: 0; }
+  .cluster-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 9px; }
+  .cluster-head h3 { margin: 0; font-size: 13.5px; font-weight: 700; }
+  .cluster-dot, .chip-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; display: inline-block; }
+  .cluster-dot { width: 12px; height: 12px; }
+  .tag {
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    padding: 2px 6px; border-radius: 999px; font-weight: 700; white-space: nowrap;
+  }
+  .picks-tag { font-size: 11px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+  .chip-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--ink); font-size: 14px; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer; line-height: 1.1;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .chip:hover { border-color: var(--muted); }
+  .chip.is-selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip.is-selected .chip-dot { background: rgba(255, 255, 255, .92); }
+  .chip.is-static { cursor: default; }
+  .chip:disabled { cursor: default; opacity: .55; }
+  .chip-tick, .chip-x { font-size: 14px; line-height: 1; opacity: .9; }
+
+  /* ── Tray ──────────────────────────────────────────────────── */
+  .tray { flex: none; border-top: 1px solid var(--border); background: var(--surface); padding: 5px 16px 6px; }
+  .tray-head {
+    display: flex; align-items: center; justify-content: space-between; min-height: 17px;
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted);
+  }
+  .linked-badge { color: var(--accent); font-weight: 800; }
+  .tray-chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 1px; scrollbar-width: thin; }
+  .tray-chips .chip { flex: none; white-space: nowrap; }
+  .tray-empty { font-size: 12.5px; color: var(--muted); padding: 8px 0 5px; }
+
+  /* ── Action bar ────────────────────────────────────────────── */
+  .action-bar {
+    flex: none; display: flex; gap: 8px; padding: 7px 16px 8px;
+    background: var(--bg); border-top: 1px solid var(--border);
+  }
+  .btn {
+    min-height: 48px; border-radius: 14px; font-size: 14px; font-weight: 700;
+    cursor: pointer; border: 1px solid transparent; padding: 0 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-primary { flex: 1; background: var(--accent); color: #fff; }
+  .btn-ghost { background: var(--surface); border-color: var(--border); color: var(--ink); }
+
+  /* ── Floating prototype switcher ───────────────────────────── */
+  .proto-switcher {
+    position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+    z-index: 1000; display: flex; align-items: center; gap: 4px;
+    background: #1f1714; color: #fff; border: 1px solid #4a3a33;
+    border-radius: 999px; padding: 4px 5px;
+    box-shadow: 0 10px 28px rgba(20, 10, 5, .3); font-size: 12.5px;
+  }
+  .proto-switcher button {
+    width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent;
+    color: #fff; font-size: 17px; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center;
+  }
+  .proto-switcher button:hover { background: rgba(255, 255, 255, .12); }
+  .proto-switcher button:focus-visible { outline-color: #fff; }
+  #variant-label { min-width: 170px; text-align: center; font-weight: 600; white-space: nowrap; padding: 0 4px; }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="proto-bar" id="proto-bar"></div>
+  <header class="q-head" id="q-head"></header>
+  <div class="same-slot" id="same-slot"></div>
+  <div class="picker-body" id="picker-body"></div>
+  <div class="tray" id="tray"></div>
+  <div class="action-bar" id="action-bar"></div>
+</div>
+
+<div class="proto-switcher" id="proto-switcher" role="group" aria-label="Prototype variant switcher">
+  <button type="button" data-switcher-prev aria-label="Previous variant">←</button>
+  <span id="variant-label">A (Radial wheel)</span>
+  <button type="button" data-switcher-next aria-label="Next variant">→</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ── Domain data: Level 2 lexicon (see research brief #202) ──────────────
+  const RAW_CATEGORIES = [
+    {
+      id: 'primary',
+      label: 'Primary',
+      definition: 'Aromas and flavours from the grape and alcoholic fermentation',
+      color: '#7b68ae',
+      clusters: [
+        { id: 'floral', label: 'Floral', wheelLabel: 'Floral', color: '#9b59b6', descriptors: ['blossom', 'rose', 'violet'] },
+        { id: 'greenFruit', label: 'Green fruit', wheelLabel: 'Green fruit', color: '#4f8f45', descriptors: ['apple', 'pear', 'gooseberry', 'grape'] },
+        { id: 'citrusFruit', label: 'Citrus fruit', wheelLabel: 'Citrus', color: '#b7950b', descriptors: ['grapefruit', 'lemon', 'lime', 'orange'] },
+        { id: 'stoneFruit', label: 'Stone fruit', wheelLabel: 'Stone fruit', color: '#d2691e', descriptors: ['peach', 'apricot', 'nectarine'] },
+        { id: 'tropicalFruit', label: 'Tropical fruit', wheelLabel: 'Tropical', color: '#1e8f6a', descriptors: ['banana', 'lychee', 'mango', 'melon', 'passion fruit', 'pineapple'] },
+        { id: 'redFruit', label: 'Red fruit', wheelLabel: 'Red fruit', color: '#c0392b', descriptors: ['redcurrant', 'cranberry', 'raspberry', 'strawberry', 'red cherry', 'red plum'] },
+        { id: 'blackFruit', label: 'Black fruit', wheelLabel: 'Black fruit', color: '#6c3483', descriptors: ['blackcurrant', 'blackberry', 'blueberry', 'black cherry', 'black plum'] },
+        { id: 'herbaceous', label: 'Herbaceous', wheelLabel: 'Herbaceous', color: '#6b8e23', descriptors: ['green bell pepper (capsicum)', 'grass', 'tomato leaf', 'asparagus'] },
+        { id: 'herbal', label: 'Herbal', wheelLabel: 'Herbal', color: '#148f77', descriptors: ['eucalyptus', 'mint', 'fennel', 'dill', 'dried herbs'] },
+        { id: 'spice', label: 'Spice', wheelLabel: 'Spice', color: '#8d5b3f', descriptors: ['black/white pepper', 'liquorice'] },
+        { id: 'ripeness', label: 'Fruit ripeness', wheelLabel: 'Ripeness', color: '#a04000', descriptors: ['unripe fruit', 'ripe fruit', 'dried fruit', 'cooked fruit'] },
+        { id: 'other', label: 'Other', wheelLabel: 'Other', color: '#6e7b7f', descriptors: ['wet stones', 'candy'] }
+      ]
+    },
+    {
+      id: 'secondary',
+      label: 'Secondary',
+      definition: 'Aromas and flavours from post-fermentation winemaking',
+      color: '#b08850',
+      clusters: [
+        { id: 'yeast', label: 'Yeast (lees, autolysis, flor)', wheelLabel: 'Yeast / lees', color: '#c49a6c', descriptors: ['biscuit', 'pastry', 'bread', 'toasted bread', 'bread dough', 'cheese', 'yogurt'] },
+        { id: 'malolactic', label: 'Malolactic conversion', wheelLabel: 'Malolactic', color: '#c9a227', descriptors: ['butter', 'cheese', 'cream'] },
+        { id: 'oak', label: 'Oak', wheelLabel: 'Oak', color: '#8b5a2b', descriptors: ['vanilla', 'cloves', 'coconut', 'cedar', 'charred wood', 'smoke', 'chocolate', 'coffee'] }
+      ]
+    },
+    {
+      id: 'tertiary',
+      label: 'Tertiary',
+      definition: 'Aromas and flavours from maturation',
+      color: '#9b7830',
+      clusters: [
+        { id: 'tertRed', label: 'Red wine', wheelLabel: 'Red wine', color: '#7b3f61', descriptors: ['dried fruit', 'leather', 'earth', 'mushroom', 'meat', 'tobacco', 'wet leaves', 'forest floor', 'caramel'] },
+        { id: 'tertWhite', label: 'White wine', wheelLabel: 'White wine', color: '#b9962a', descriptors: ['dried fruit', 'orange marmalade', 'petrol (gasoline)', 'cinnamon', 'ginger', 'nutmeg', 'almond', 'hazelnut', 'honey', 'caramel'] },
+        { id: 'tertOxidised', label: 'Deliberately oxidised wines', wheelLabel: 'Oxidised', color: '#a8762a', descriptors: ['almond', 'hazelnut', 'walnut', 'chocolate', 'coffee', 'caramel'] }
+      ]
+    }
+  ];
+
+  const STYLES = [
+    { id: 'still', label: 'Still' },
+    { id: 'sparkling', label: 'Sparkling' },
+    { id: 'sweet', label: 'Sweet' },
+    { id: 'fortified', label: 'Fortified' }
+  ];
+  const COLOURS = [
+    { id: 'white', label: 'White' },
+    { id: 'rose', label: 'Rosé' },
+    { id: 'red', label: 'Red' }
+  ];
+  const STYLE_SUGGESTIONS = {
+    still: [],
+    sparkling: ['yeast'],
+    sweet: [],
+    fortified: ['yeast', 'tertOxidised']
+  };
+  const VARIANTS = {
+    A: { label: 'Radial wheel' },
+    B: { label: 'Grouped list' },
+    C: { label: 'Hybrid' }
+  };
+  const VARIANT_KEYS = ['A', 'B', 'C'];
+
+  function slug(s) {
+    return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // Attach back-references and stable ids; duplicate labels stay scoped by cluster.
+  const CATEGORIES = RAW_CATEGORIES.map(cat => ({
+    ...cat,
+    clusters: cat.clusters.map(cluster => {
+      const built = { ...cluster, catId: cat.id, catLabel: cat.label, catColor: cat.color };
+      built.items = cluster.descriptors.map(label => ({
+        id: `${cluster.id}:${slug(label)}`,
+        label,
+        cluster: built
+      }));
+      return built;
+    })
+  }));
+
+  const CLUSTER_INDEX = new Map();
+  const DESCRIPTOR_INDEX = new Map();
+  for (const cat of CATEGORIES) {
+    for (const cluster of cat.clusters) {
+      CLUSTER_INDEX.set(cluster.id, cluster);
+      for (const item of cluster.items) DESCRIPTOR_INDEX.set(item.id, item);
+    }
+  }
+  const ALL_ITEMS = [...DESCRIPTOR_INDEX.values()];
+  const LABEL_COUNTS = new Map();
+  for (const item of ALL_ITEMS) LABEL_COUNTS.set(item.label, (LABEL_COUNTS.get(item.label) || 0) + 1);
+  function trayLabel(item) {
+    return (LABEL_COUNTS.get(item.label) || 0) > 1 ? `${item.label} · ${item.cluster.wheelLabel}` : item.label;
+  }
+
+  // Proposed visibility matrix from research brief #202 §3.4 (colour-driven;
+  // style adds suggestions only, never hides descriptors).
+  function isClusterVisible(clusterId, colour) {
+    if (clusterId === 'redFruit') return colour !== 'white';
+    if (clusterId === 'blackFruit') return colour === 'red';
+    if (clusterId === 'tertRed') return colour === 'red';
+    if (clusterId === 'tertWhite') return colour !== 'red';
+    return true;
+  }
+  function visibleClusters(colour) {
+    const out = [];
+    for (const cat of CATEGORIES) {
+      for (const cluster of cat.clusters) {
+        if (isClusterVisible(cluster.id, colour)) out.push(cluster);
+      }
+    }
+    return out;
+  }
+  function hiddenClusters(colour) {
+    const out = [];
+    for (const cat of CATEGORIES) {
+      for (const cluster of cat.clusters) {
+        if (!isClusterVisible(cluster.id, colour)) out.push(cluster);
+      }
+    }
+    return out;
+  }
+
+  // ── State (in memory only) ──────────────────────────────────────────────
+  const state = {
+    variant: 'A',
+    theme: 'light',
+    step: 'nose',
+    style: 'still',
+    colour: 'white',
+    nose: new Set(),
+    palate: new Set(),
+    sameAsNose: false,
+    aCluster: null,
+    bCategory: 'primary',
+    cCategory: 'primary',
+    notice: '',
+    noticeTimer: null
+  };
+
+  function styleLabel() { return STYLES.find(s => s.id === state.style).label; }
+  function colourLabel() { return COLOURS.find(c => c.id === state.colour).label; }
+  function isLocked() { return state.step === 'palate' && state.sameAsNose; }
+  function selectedSet() {
+    if (state.step === 'nose') return state.nose;
+    return state.sameAsNose ? state.nose : state.palate;
+  }
+  function setStep(step) {
+    state.step = step;
+    state.aCluster = null;
+    renderAll({ resetScroll: true });
+  }
+  function setNotice(message) {
+    state.notice = message;
+    if (state.noticeTimer) clearTimeout(state.noticeTimer);
+    if (message) {
+      state.noticeTimer = setTimeout(() => {
+        state.notice = '';
+        state.noticeTimer = null;
+        const focusKey = activeFocusKey();
+        renderChrome();
+        restoreFocus(focusKey);
+      }, 4200);
+    }
+  }
+  function pruneForColour() {
+    const removed = new Set();
+    for (const set of [state.nose, state.palate]) {
+      for (const id of [...set]) {
+        const item = DESCRIPTOR_INDEX.get(id);
+        if (!item || !isClusterVisible(item.cluster.id, state.colour)) {
+          set.delete(id);
+          removed.add(id);
+        }
+      }
+    }
+    return removed.size;
+  }
+
+  // ── Focus + scroll helpers ──────────────────────────────────────────────
+  function activeFocusKey() {
+    const el = document.activeElement;
+    return el && el.dataset ? (el.dataset.focus || null) : null;
+  }
+  function restoreFocus(key) {
+    if (!key) return;
+    const match = [...document.querySelectorAll('[data-focus]')]
+      .find(el => el.dataset.focus === key && !el.disabled && el.tabIndex !== -1);
+    if (match) match.focus({ preventScroll: true });
+  }
+
+  // ── Wheel geometry ──────────────────────────────────────────────────────
+  function polar(cx, cy, r, deg) {
+    const rad = (deg - 90) * Math.PI / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  }
+  function arcPath(cx, cy, r1, r2, a1, a2) {
+    if (a2 - a1 < 0.01) return '';
+    const [ox1, oy1] = polar(cx, cy, r2, a1);
+    const [ox2, oy2] = polar(cx, cy, r2, a2);
+    const [ix2, iy2] = polar(cx, cy, r1, a2);
+    const [ix1, iy1] = polar(cx, cy, r1, a1);
+    const large = (a2 - a1) > 180 ? 1 : 0;
+    return `M ${ox1.toFixed(2)} ${oy1.toFixed(2)} A ${r2} ${r2} 0 ${large} 1 ${ox2.toFixed(2)} ${oy2.toFixed(2)} ` +
+      `L ${ix2.toFixed(2)} ${iy2.toFixed(2)} A ${r1} ${r1} 0 ${large} 0 ${ix1.toFixed(2)} ${iy1.toFixed(2)} Z`;
+  }
+  function labelRotation(mid) {
+    const n = ((mid % 360) + 360) % 360;
+    return n > 180 ? n - 270 : n - 90;
+  }
+  function computeClusterLayout(colour, minAngle, padDeg) {
+    const clusters = visibleClusters(colour);
+    const total = clusters.reduce((n, c) => n + c.items.length, 0);
+    const remaining = 360 - clusters.length * minAngle;
+    const wedges = [];
+    let cursor = 0;
+    for (const cluster of clusters) {
+      const angle = minAngle + (cluster.items.length / total) * remaining;
+      wedges.push({
+        cluster,
+        start: cursor + padDeg / 2,
+        end: cursor + angle - padDeg / 2,
+        mid: cursor + angle / 2
+      });
+      cursor += angle;
+    }
+    const cats = [];
+    for (const cat of CATEGORIES) {
+      const ws = wedges.filter(w => w.cluster.catId === cat.id);
+      if (!ws.length) continue;
+      cats.push({ cat, start: ws[0].start, end: ws[ws.length - 1].end, mid: (ws[0].start + ws[ws.length - 1].end) / 2 });
+    }
+    return { wedges, cats };
+  }
+
+  // ── Shared markup helpers ───────────────────────────────────────────────
+  const BACK_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CLOSE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+  function chipHTML(item, selected, opts = {}) {
+    const locked = Boolean(opts.locked);
+    const focus = `chip-${item.id}`;
+    if (opts.static) {
+      return `<span class="chip is-selected is-static"><span class="chip-dot" style="--c:${item.cluster.color}"></span>${esc(trayLabel(item))}</span>`;
+    }
+    if (opts.removable) {
+      return `<button type="button" class="chip is-selected" data-remove="${item.id}" data-focus="${focus}" ` +
+        `aria-label="Remove ${esc(item.label)} (${esc(item.cluster.label)})">` +
+        `<span class="chip-dot" style="--c:${item.cluster.color}"></span>${esc(trayLabel(item))}` +
+        `<span class="chip-x" aria-hidden="true">×</span></button>`;
+    }
+    return `<button type="button" class="chip${selected ? ' is-selected' : ''}" data-toggle-desc="${item.id}" ` +
+      `data-focus="${focus}" aria-pressed="${selected}" ` +
+      `aria-label="${esc(item.label)} (${esc(item.cluster.label)})" ${locked ? 'disabled' : ''}>` +
+      `<span class="chip-dot" style="--c:${item.cluster.color}"></span>${esc(item.label)}` +
+      `${selected ? '<span class="chip-tick" aria-hidden="true">✓</span>' : ''}</button>`;
+  }
+
+  function clusterSection(cluster, set, locked) {
+    const picks = cluster.items.filter(i => set.has(i.id)).length;
+    const suggested = STYLE_SUGGESTIONS[state.style].includes(cluster.id);
+    return `<section class="cluster-block">
+      <div class="cluster-head">
+        <span class="cluster-dot" style="--c:${cluster.color}"></span>
+        <h3>${esc(cluster.label)}</h3>
+        ${suggested ? `<span class="tag">Suggested for ${esc(styleLabel())}</span>` : ''}
+        ${picks ? `<span class="picks-tag">${picks} picked</span>` : ''}
+      </div>
+      <div class="chip-cloud">${cluster.items.map(i => chipHTML(i, set.has(i.id), { locked })).join('')}</div>
+    </section>`;
+  }
+
+  // ── Variant A: radial wheel + descriptor sheet ──────────────────────────
+  function pickerA() {
+    const set = selectedSet();
+    const locked = isLocked();
+    const layout = computeClusterLayout(state.colour, 15, 1.2);
+    const cx = 180, cy = 180;
+    const R_HUB = 44, R_CAT_IN = 50, R_CAT_OUT = 90, R_CL_IN = 95, R_CL_OUT = 172;
+
+    const catArcs = layout.cats.map(c => {
+      const [lx, ly] = polar(cx, cy, (R_CAT_IN + R_CAT_OUT) / 2, c.mid);
+      return `<path class="cat-ring" style="--c:${c.cat.color}" d="${arcPath(cx, cy, R_CAT_IN, R_CAT_OUT, c.start + 0.4, c.end - 0.4)}"/>` +
+        `<text class="cat-label" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)}) rotate(${labelRotation(c.mid).toFixed(1)})" text-anchor="middle" dominant-baseline="central">${esc(c.cat.label)}</text>`;
+    }).join('');
+
+    const wedges = layout.wedges.map(w => {
+      const active = state.aCluster === w.cluster.id;
+      const picks = w.cluster.items.filter(i => set.has(i.id)).length;
+      const [lx, ly] = polar(cx, cy, (R_CL_IN + R_CL_OUT) / 2, w.mid);
+      const aria = `${w.cluster.label}: ${w.cluster.items.length} descriptors${picks ? `, ${picks} selected` : ''}`;
+      return `<g class="wedge-group${picks ? ' has-picks' : ''}${active ? ' is-active' : ''}" role="button" ` +
+        `tabindex="${locked ? -1 : 0}" data-cluster-open="${w.cluster.id}" data-focus="wedge-${w.cluster.id}" ` +
+        `aria-label="${esc(aria)}" aria-expanded="${active}" ${locked ? 'aria-disabled="true"' : ''}>` +
+        `<path class="wedge" style="--c:${w.cluster.color}" d="${arcPath(cx, cy, R_CL_IN, R_CL_OUT, w.start, w.end)}"/>` +
+        `<text class="wedge-label" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)}) rotate(${labelRotation(w.mid).toFixed(1)})" text-anchor="middle" dominant-baseline="central">${esc(w.cluster.wheelLabel)}</text>` +
+        `</g>`;
+    }).join('');
+
+    const openCluster = state.aCluster ? CLUSTER_INDEX.get(state.aCluster) : null;
+    const hasSheet = openCluster && isClusterVisible(openCluster.id, state.colour);
+    const svg = `<svg viewBox="0 0 360 360" class="wheel" role="group" aria-label="${state.step === 'nose' ? 'Aroma' : 'Flavour'} groups wheel">
+      ${catArcs}${wedges}
+      <circle cx="${cx}" cy="${cy}" r="${R_HUB}" class="wheel-hub"/>
+      <text x="${cx}" y="${cy - 6}" class="hub-eyebrow" text-anchor="middle">${state.step === 'nose' ? 'NOSE' : 'PALATE'}</text>
+      <text x="${cx}" y="${cy + 10}" class="hub-count" text-anchor="middle">${set.size} picked</text>
+    </svg>`;
+
+    let sheet = '';
+    if (hasSheet) {
+      const suggested = STYLE_SUGGESTIONS[state.style].includes(openCluster.id);
+      sheet = `<div class="sheet-layer">
+        <div class="sheet-scrim" data-sheet-close></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(openCluster.label)} descriptors">
+          <div class="sheet-head">
+            <div class="sheet-title">
+              <span class="sheet-eyebrow" style="color:${openCluster.catColor}">${esc(openCluster.catLabel)}${suggested ? ' · suggested for ' + esc(styleLabel()) : ''}</span>
+              <h2>${esc(openCluster.label)}</h2>
+            </div>
+            <button type="button" class="icon-btn" data-sheet-close data-focus="sheet-close" aria-label="Close ${esc(openCluster.label)}">${CLOSE_ICON}</button>
+          </div>
+          <div class="sheet-scroll">
+            <div class="chip-cloud">${openCluster.items.map(i => chipHTML(i, set.has(i.id), { locked })).join('')}</div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    return `<div class="a-wrap">
+      <div class="wheel-box">${svg}</div>
+      <p class="a-hint">Tap a group on the wheel to pick its descriptors.</p>
+    </div>${sheet}`;
+  }
+
+  // ── Variant B: category-first grouped list + wheel overview ────────────
+  function pickerB() {
+    const set = selectedSet();
+    const locked = isLocked();
+    const activeCat = CATEGORIES.find(c => c.id === state.bCategory) || CATEGORIES[0];
+    const visible = visibleClusters(state.colour);
+    const visibleCount = visible.reduce((n, c) => n + c.items.length, 0);
+    const layout = computeClusterLayout(state.colour, 5, 1);
+
+    const ovCats = layout.cats.map(c =>
+      `<path class="ov-cat" style="--c:${c.cat.color}" d="${arcPath(80, 80, 24, 42, c.start + 0.5, c.end - 0.5)}"/>`
+    ).join('');
+    const ovWedges = layout.wedges.map(w => {
+      const hasPick = w.cluster.items.some(i => set.has(i.id));
+      return `<path class="ov-wedge${hasPick ? ' has-picks' : ''}" style="--c:${w.cluster.color}" d="${arcPath(80, 80, 46, 76, w.start, w.end)}"/>`;
+    }).join('');
+    const overview = `<div class="b-overview">
+      <svg viewBox="0 0 160 160" class="ov-wheel" aria-hidden="true">${ovCats}${ovWedges}<circle cx="80" cy="80" r="20" class="ov-hub"/></svg>
+      <div class="ov-text">
+        <p class="ov-title">Wheel overview</p>
+        <p class="ov-sub">${visible.length} groups · ${visibleCount} descriptors</p>
+        <p class="ov-hint">${esc(colourLabel())} · ${esc(styleLabel())}. Wedges light up where you have picks.</p>
+      </div>
+    </div>`;
+
+    const tabs = `<div class="b-tabs" role="group" aria-label="Category">${CATEGORIES.map(cat => {
+      const clusters = cat.clusters.filter(c => isClusterVisible(c.id, state.colour));
+      const picks = clusters.reduce((n, c) => n + c.items.filter(i => set.has(i.id)).length, 0);
+      const on = cat.id === activeCat.id;
+      return `<button type="button" class="b-tab${on ? ' is-on' : ''}" aria-pressed="${on}" data-b-tab="${cat.id}" data-focus="b-tab-${cat.id}">` +
+        `<span class="chip-dot" style="--c:${cat.color}"></span>${esc(cat.label)}` +
+        `${picks ? `<span class="b-tab-count">${picks}</span>` : ''}</button>`;
+    }).join('')}</div>`;
+
+    const clusters = activeCat.clusters.filter(c => isClusterVisible(c.id, state.colour));
+    return `<div class="b-scroll">
+      ${overview}
+      ${tabs}
+      <div class="b-panel" aria-label="${esc(activeCat.label)} descriptors">
+        <p class="cat-def"><strong>${esc(activeCat.label)}</strong> — ${esc(activeCat.definition)}</p>
+        ${clusters.map(c => clusterSection(c, set, locked)).join('')}
+      </div>
+    </div>`;
+  }
+
+  // ── Variant C: category wheel + inline grouped list (hybrid) ────────────
+  function pickerC() {
+    const set = selectedSet();
+    const locked = isLocked();
+    const stats = CATEGORIES.map(cat => {
+      const clusters = cat.clusters.filter(c => isClusterVisible(c.id, state.colour));
+      return {
+        cat,
+        clusters,
+        descCount: clusters.reduce((n, c) => n + c.items.length, 0),
+        picks: clusters.reduce((n, c) => n + c.items.filter(i => set.has(i.id)).length, 0)
+      };
+    });
+    const total = stats.reduce((n, s) => n + s.descCount, 0);
+    const cx = 140, cy = 140, R_HUB = 46, R_IN = 54, R_OUT = 132;
+    let cursor = 0;
+    const wedges = stats.map(s => {
+      const angle = (s.descCount / total) * 360;
+      const w = { ...s, start: cursor + 1, end: cursor + angle - 1, mid: cursor + angle / 2 };
+      cursor += angle;
+      return w;
+    });
+    const activeId = state.cCategory;
+    const activeStats = stats.find(s => s.cat.id === activeId) || stats[0];
+
+    const wheelWedges = wedges.map(w => {
+      const active = w.cat.id === activeStats.cat.id;
+      const [lx, ly] = polar(cx, cy, (R_IN + R_OUT) / 2, w.mid);
+      const aria = `${w.cat.label}: ${w.descCount} descriptors${w.picks ? `, ${w.picks} selected` : ''}`;
+      return `<g class="wedge-group${w.picks ? ' has-picks' : ''}${active ? ' is-active' : ''}" role="button" ` +
+        `tabindex="${locked ? -1 : 0}" data-c-cat="${w.cat.id}" data-focus="c-cat-${w.cat.id}" ` +
+        `aria-label="${esc(aria)}" aria-pressed="${active}" ${locked ? 'aria-disabled="true"' : ''}>` +
+        `<path class="wedge" style="--c:${w.cat.color}" d="${arcPath(cx, cy, R_IN, R_OUT, w.start, w.end)}"/>` +
+        `<text class="c-label" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)}) rotate(${labelRotation(w.mid).toFixed(1)})" text-anchor="middle">` +
+        `<tspan x="0" dy="-4">${esc(w.cat.label)}</tspan>` +
+        `<tspan x="0" dy="15" class="c-sub">${w.picks} / ${w.descCount}</tspan></text></g>`;
+    }).join('');
+
+    const svg = `<svg viewBox="0 0 280 280" class="wheel c-wheel" role="group" aria-label="${state.step === 'nose' ? 'Aroma' : 'Flavour'} category wheel">
+      ${wheelWedges}
+      <circle cx="${cx}" cy="${cy}" r="${R_HUB}" class="wheel-hub"/>
+      <text x="${cx}" y="${cy - 6}" class="hub-eyebrow" text-anchor="middle">${state.step === 'nose' ? 'NOSE' : 'PALATE'}</text>
+      <text x="${cx}" y="${cy + 10}" class="hub-count" text-anchor="middle">${set.size} picked</text>
+    </svg>`;
+
+    return `<div class="c-wrap">
+      <div class="c-wheel-box">${svg}</div>
+      <div class="c-list">
+        <div class="c-cat-head">
+          <h2>${esc(activeStats.cat.label)}</h2>
+          <p>${esc(activeStats.cat.definition)}</p>
+        </div>
+        ${activeStats.clusters.map(c => clusterSection(c, set, locked)).join('')}
+      </div>
+    </div>`;
+  }
+
+  // ── Chrome rendering ────────────────────────────────────────────────────
+  function filterNote() {
+    const hidden = hiddenClusters(state.colour).length;
+    const hiddenText = hidden ? `${hidden} group${hidden === 1 ? '' : 's'} hidden for ${colourLabel()}` : 'no groups hidden';
+    const styleExtra = state.style === 'sparkling' ? ' · lees suggested'
+      : state.style === 'fortified' ? ' · oxidised + lees suggested' : '';
+    return `${styleLabel()} · ${colourLabel()} · ${hiddenText}${styleExtra}`;
+  }
+
+  function renderChrome() {
+    const linked = state.sameAsNose;
+    const palateCount = linked ? state.nose.size : state.palate.size;
+
+    document.getElementById('proto-bar').innerHTML = `
+      <div class="proto-top">
+        <span class="proto-badge">Prototype</span>
+        <span class="proto-state">Nose ${state.nose.size} · Palate ${palateCount}${linked ? ' · linked' : ''}</span>
+        <button type="button" class="proto-btn" data-theme-toggle data-focus="theme" aria-label="Switch to ${state.theme === 'light' ? 'dark' : 'light'} theme">${state.theme === 'light' ? '☾' : '☀'}</button>
+        <button type="button" class="proto-btn" data-reset data-focus="reset">Reset</button>
+      </div>
+      <div class="proto-filters">
+        <div class="seg" role="group" aria-label="Wine style">
+          ${STYLES.map(s => `<button type="button" class="seg-btn${state.style === s.id ? ' is-on' : ''}" data-style="${s.id}" data-focus="style-${s.id}" aria-pressed="${state.style === s.id}">${esc(s.label)}</button>`).join('')}
+        </div>
+        <div class="seg" role="group" aria-label="Wine colour">
+          ${COLOURS.map(c => `<button type="button" class="seg-btn${state.colour === c.id ? ' is-on' : ''}" data-colour="${c.id}" data-focus="colour-${c.id}" aria-pressed="${state.colour === c.id}">${esc(c.label)}</button>`).join('')}
+        </div>
+      </div>
+      <p class="proto-note${state.notice ? ' is-notice' : ''}" role="status" aria-live="polite">${state.notice ? esc(state.notice) : esc(filterNote())}</p>
+    `;
+
+    const isNose = state.step === 'nose';
+    document.getElementById('q-head').innerHTML = `
+      <div class="q-crumbs">
+        <button type="button" class="icon-btn back" data-back data-focus="back-top" aria-label="Back to Nose step" ${isNose ? 'disabled style="visibility:hidden"' : ''}>${BACK_ICON}</button>
+        <span class="q-eyebrow">${isNose ? 'Nose · Aroma characteristics' : 'Palate · Flavour characteristics'}</span>
+        <span class="q-optional">Optional</span>
+      </div>
+      <h1>${isNose ? 'Which aromas do you perceive?' : 'Which flavours do you perceive?'}</h1>
+      <p class="q-help">${isNose ? 'Select all that apply. You can also skip this question.' : 'Select all that apply, or mirror your nose picks.'}</p>
+    `;
+
+    const sameSlot = document.getElementById('same-slot');
+    if (isNose) {
+      sameSlot.innerHTML = '';
+    } else {
+      const noseCount = state.nose.size;
+      let meta;
+      if (linked) meta = noseCount ? `Mirrors ${noseCount} nose pick${noseCount === 1 ? '' : 's'} live` : 'Mirrors the nose — currently empty';
+      else meta = noseCount ? `Copies ${noseCount} nose pick${noseCount === 1 ? '' : 's'}` : 'Pick aromas on the Nose step first';
+      const disabled = !linked && noseCount === 0;
+      sameSlot.innerHTML = `<section class="same-card${linked ? ' is-on' : ''}">
+        <button type="button" class="switch" role="switch" aria-checked="${linked}" aria-label="Same as nose" data-same-toggle data-focus="same-toggle" ${disabled ? 'disabled' : ''}>
+          <span class="switch-track"><span class="switch-knob"></span></span>
+        </button>
+        <div class="same-copy"><strong>Same as nose</strong><span>${esc(meta)}</span></div>
+        ${linked ? '<button type="button" class="link-btn" data-edit-separately data-focus="edit-separately">Edit separately</button>' : ''}
+      </section>`;
+    }
+
+    const set = selectedSet();
+    const selectedItems = ALL_ITEMS.filter(i => set.has(i.id));
+    const locked = isLocked();
+    let trayInner;
+    if (!selectedItems.length) {
+      trayInner = `<div class="tray-empty">${locked ? 'Same as nose — no aroma picks to mirror yet' : 'No descriptors selected yet'}</div>`;
+    } else {
+      trayInner = `<div class="tray-chips">${selectedItems.map(i =>
+        chipHTML(i, true, locked ? { static: true } : { removable: true })
+      ).join('')}</div>`;
+    }
+    document.getElementById('tray').innerHTML = `
+      <div class="tray-head">
+        <span>Selected — ${selectedItems.length}</span>
+        ${locked ? '<span class="linked-badge">Same as nose</span>' : ''}
+      </div>
+      ${trayInner}
+    `;
+
+    document.getElementById('action-bar').innerHTML = isNose
+      ? `<button type="button" class="btn btn-primary" data-next data-focus="next">Next: Palate flavours →</button>`
+      : `<button type="button" class="btn btn-ghost" data-back data-focus="back-bottom">← Back</button>
+         <button type="button" class="btn btn-primary" data-next data-focus="next">Next: Finish →</button>`;
+
+    document.getElementById('variant-label').textContent = `${state.variant} (${VARIANTS[state.variant].label})`;
+  }
+
+  function drawPicker(opts = {}) {
+    const body = document.getElementById('picker-body');
+    const prevB = body.querySelector('.b-scroll');
+    const prevScroll = prevB ? prevB.scrollTop : body.scrollTop;
+    const prevSheet = body.querySelector('.sheet-scroll');
+    const prevSheetScroll = prevSheet ? prevSheet.scrollTop : 0;
+    const prevOpen = body.dataset.openCluster || '';
+    const openCluster = state.aCluster || '';
+
+    body.dataset.variant = state.variant;
+    body.dataset.locked = String(isLocked());
+    body.innerHTML = state.variant === 'A' ? pickerA() : state.variant === 'B' ? pickerB() : pickerC();
+
+    if (state.variant === 'B') {
+      const sc = body.querySelector('.b-scroll');
+      if (sc) sc.scrollTop = opts.resetScroll ? 0 : prevScroll;
+    } else {
+      body.scrollTop = opts.resetScroll ? 0 : prevScroll;
+    }
+    const sheet = body.querySelector('.sheet-scroll');
+    if (sheet) sheet.scrollTop = prevOpen === openCluster ? prevSheetScroll : 0;
+    body.dataset.openCluster = openCluster;
+  }
+
+  function renderAll(opts = {}) {
+    const focusKey = activeFocusKey();
+    renderChrome();
+    drawPicker({ resetScroll: Boolean(opts.resetScroll) });
+    restoreFocus(focusKey);
+  }
+
+  function applyTheme() {
+    document.documentElement.dataset.theme = state.theme;
+  }
+
+  function syncUrl() {
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('variant', state.variant);
+      history.replaceState(null, '', url);
+    } catch {
+      // Some file:// contexts block history updates; the prototype still works.
+    }
+  }
+
+  function cycleVariant(delta) {
+    const index = VARIANT_KEYS.indexOf(state.variant);
+    const next = (index + delta + VARIANT_KEYS.length) % VARIANT_KEYS.length;
+    state.variant = VARIANT_KEYS[next];
+    syncUrl();
+    const focusKey = activeFocusKey();
+    renderChrome();
+    drawPicker({ resetScroll: true });
+    restoreFocus(focusKey);
+  }
+
+  // ── Events ──────────────────────────────────────────────────────────────
+  const CLICK_SELECTOR = [
+    '[data-style]', '[data-colour]', '[data-theme-toggle]', '[data-reset]',
+    '[data-back]', '[data-next]', '[data-same-toggle]', '[data-edit-separately]',
+    '[data-remove]', '[data-toggle-desc]', '[data-cluster-open]', '[data-sheet-close]',
+    '[data-b-tab]', '[data-c-cat]', '[data-switcher-prev]', '[data-switcher-next]'
+  ].join(',');
+
+  document.addEventListener('click', event => {
+    const el = event.target.closest ? event.target.closest(CLICK_SELECTOR) : null;
+    if (!el) return;
+
+    if (el.matches('[data-style]')) {
+      state.style = el.dataset.style;
+      renderAll();
+      return;
+    }
+    if (el.matches('[data-colour]')) {
+      if (state.colour === el.dataset.colour) return;
+      state.colour = el.dataset.colour;
+      const removed = pruneForColour();
+      if (state.aCluster && !isClusterVisible(state.aCluster, state.colour)) state.aCluster = null;
+      if (removed) setNotice(`Removed ${removed} pick${removed === 1 ? '' : 's'} not shown for ${colourLabel()}.`);
+      renderAll();
+      return;
+    }
+    if (el.matches('[data-theme-toggle]')) {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      applyTheme();
+      const focusKey = activeFocusKey();
+      renderChrome();
+      restoreFocus(focusKey);
+      return;
+    }
+    if (el.matches('[data-reset]')) {
+      state.nose.clear();
+      state.palate.clear();
+      state.sameAsNose = false;
+      state.aCluster = null;
+      state.cCategory = 'primary';
+      state.bCategory = 'primary';
+      setNotice('Cleared all picks.');
+      renderAll({ resetScroll: true });
+      return;
+    }
+    if (el.matches('[data-back]')) {
+      if (state.step === 'palate') setStep('nose');
+      return;
+    }
+    if (el.matches('[data-next]')) {
+      if (state.step === 'nose') {
+        setStep('palate');
+      } else {
+        setNotice('End of picker prototype — Finish comes next.');
+        renderChrome();
+      }
+      return;
+    }
+    if (el.matches('[data-same-toggle]')) {
+      if (!state.sameAsNose && state.nose.size === 0) return;
+      if (state.sameAsNose) {
+        state.palate = new Set(state.nose);
+        state.sameAsNose = false;
+        setNotice('Copied the nose picks into an independent flavour list.');
+      } else {
+        state.sameAsNose = true;
+        state.aCluster = null;
+        setNotice('Flavour picks now mirror the Nose live.');
+      }
+      renderAll();
+      return;
+    }
+    if (el.matches('[data-edit-separately]')) {
+      state.palate = new Set(state.nose);
+      state.sameAsNose = false;
+      setNotice('Editing flavour picks separately from the nose.');
+      renderAll();
+      return;
+    }
+    if (el.matches('[data-remove]')) {
+      if (isLocked()) return;
+      selectedSet().delete(el.dataset.remove);
+      renderAll();
+      return;
+    }
+    if (el.matches('[data-toggle-desc]')) {
+      if (isLocked()) return;
+      const id = el.dataset.toggleDesc;
+      const set = selectedSet();
+      if (set.has(id)) set.delete(id); else set.add(id);
+      renderAll();
+      return;
+    }
+    if (el.matches('[data-cluster-open]')) {
+      if (isLocked()) return;
+      const id = el.dataset.clusterOpen;
+      state.aCluster = state.aCluster === id ? null : id;
+      const focusKey = activeFocusKey();
+      drawPicker();
+      restoreFocus(focusKey);
+      return;
+    }
+    if (el.matches('[data-sheet-close]')) {
+      const wasButton = el.dataset.focus === 'sheet-close';
+      const closedId = state.aCluster;
+      state.aCluster = null;
+      const focusKey = wasButton ? null : activeFocusKey();
+      drawPicker();
+      if (wasButton && closedId) {
+        const wedge = [...document.querySelectorAll('[data-cluster-open]')]
+          .find(w => w.dataset.clusterOpen === closedId);
+        if (wedge) wedge.focus({ preventScroll: true });
+      } else {
+        restoreFocus(focusKey);
+      }
+      return;
+    }
+    if (el.matches('[data-b-tab]')) {
+      state.bCategory = el.dataset.bTab;
+      const focusKey = activeFocusKey();
+      renderChrome();
+      drawPicker({ resetScroll: true });
+      restoreFocus(focusKey);
+      return;
+    }
+    if (el.matches('[data-c-cat]')) {
+      if (isLocked()) return;
+      state.cCategory = el.dataset.cCat;
+      const focusKey = activeFocusKey();
+      drawPicker();
+      restoreFocus(focusKey);
+      return;
+    }
+    if (el.matches('[data-switcher-prev]')) { cycleVariant(-1); return; }
+    if (el.matches('[data-switcher-next]')) { cycleVariant(1); return; }
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const el = document.activeElement;
+      const tag = el && el.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el && el.isContentEditable)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      cycleVariant(event.key === 'ArrowRight' ? 1 : -1);
+      return;
+    }
+    if (event.key === 'Escape' && state.aCluster) {
+      const closedId = state.aCluster;
+      state.aCluster = null;
+      drawPicker();
+      const wedge = [...document.querySelectorAll('[data-cluster-open]')]
+        .find(w => w.dataset.clusterOpen === closedId);
+      if (wedge) wedge.focus({ preventScroll: true });
+      return;
+    }
+    if ((event.key === 'Enter' || event.key === ' ') && document.activeElement &&
+        document.activeElement.matches && document.activeElement.matches('[data-cluster-open],[data-c-cat]')) {
+      event.preventDefault();
+      document.activeElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+  });
+
+  // ── Boot ────────────────────────────────────────────────────────────────
+  const requested = (new URLSearchParams(location.search).get('variant') || '').toUpperCase();
+  if (VARIANTS[requested]) state.variant = requested;
+  applyTheme();
+  renderAll();
+})();
+</script>
+</body>
+</html>
