@@ -1,0 +1,1531 @@
+<!--
+  THROWAWAY PROTOTYPE for issue #212 — auto-advance on single-select option selection.
+  Question: should the wizard auto-advance after a taster picks an option on single-select screens
+  (with a short selected-state flash), omitting Next where safe, or keep explicit Skip/Next?
+
+  Variants (floating switcher, or ?variant=A|B|C), all on the Stacked header chrome from #207:
+    A — Explicit Skip/Next baseline (#207): no auto-advance; Next/Skip always in the bottom dock.
+    B — Auto-advance on all single-select screens (including Classification) with a ~220ms flash;
+        visible Skip while an optional screen is unanswered; Classification has no Next.
+        Descriptor screens keep Next.
+    C — Hybrid: auto-advance only on optional single-select screens; Classification keeps Next
+        (disabled until answered) and descriptor screens keep Next.
+
+  Interaction rules under test:
+    - Auto-advance fires only on explicit activation (tap/click, Enter/Space, or AT click), never on
+      RadioGroup arrow-key selection/focus movement. Arrow keys change selection only.
+    - Flash acknowledgment 220ms default (harness selectable), then instant step swap. Under reduced
+      motion the flash is skipped and the step changes instantly.
+    - Step changes move focus to the next h1 and announce section/position in a polite live region.
+    - Back editing: re-activating any option (including the selected one) advances; Clear answer
+      restores Skip on optional screens; Back preserves answers and scroll.
+    - Harness-only: dashed Prototype strip, readout mirrors, and floating variant switcher.
+  Not production code; never merge into main. State lives in memory only.
+-->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prototype — wizard auto-advance</title>
+<style>
+  :root {
+    --page: #f6eee8;
+    --bg: #fffaf6;
+    --surface: #ffffff;
+    --surface-2: #f4eae3;
+    --ink: #2b1d17;
+    --muted: #7d685d;
+    --border: #e6d7cd;
+    --accent: #b84a66;
+    --track: #eadbd1;
+    --focus: #2f6fed;
+    --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  html[data-theme="dark"] {
+    --page: #120e0c;
+    --bg: #1b1512;
+    --surface: #241c18;
+    --surface-2: #2e2521;
+    --ink: #f5ede7;
+    --muted: #b9a79c;
+    --border: #3c302a;
+    --accent: #d06a82;
+    --track: #3a2f2a;
+    --focus: #8fb4ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    height: 100dvh;
+    overflow: auto;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    background-color: var(--page);
+    background-image:
+      radial-gradient(620px 400px at 10% 6%, color-mix(in srgb, #d98a9e 22%, transparent), transparent 65%),
+      radial-gradient(560px 440px at 90% 94%, color-mix(in srgb, #e0b070 22%, transparent), transparent 65%);
+    background-attachment: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 10px 64px;
+  }
+  button, input, select { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ── Phone shell ───────────────────────────────────────────── */
+  .phone {
+    width: min(390px, 100vw);
+    height: 100%;
+    max-height: 860px;
+    min-height: 600px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 32px;
+    box-shadow: 0 26px 60px rgba(46, 24, 16, .18);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    container-type: inline-size;
+  }
+  .phone.is-wide { width: min(720px, calc(100vw - 24px)); }
+  @media (max-width: 520px) {
+    body { padding: 0 0 64px; align-items: stretch; justify-content: flex-start; }
+    .phone, .phone.is-wide {
+      width: 100%;
+      max-height: none;
+      min-height: 0;
+      border-radius: 0;
+      border: 0;
+      box-shadow: none;
+    }
+  }
+  #variant-root {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: var(--bg);
+  }
+  #modal-root { position: absolute; inset: 0; z-index: 80; pointer-events: none; }
+
+  /* ── Prototype-only harness strip (do not implement) ───────── */
+  .proto-bar {
+    flex: none;
+    background: var(--surface-2);
+    border-bottom: 1px dashed var(--border);
+    padding: 5px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+    z-index: 5;
+  }
+  .proto-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .proto-badge {
+    font-size: 8.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--bg); background: var(--ink); padding: 2px 6px; border-radius: 999px; white-space: nowrap;
+  }
+  .proto-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .proto-select {
+    min-height: 26px; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--surface); font-size: 10.5px; padding: 0 4px; max-width: 178px;
+  }
+  .proto-seg {
+    display: inline-flex; align-items: center; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 1px; gap: 1px;
+  }
+  .proto-seg button {
+    min-height: 26px; border: 0; border-radius: 6px; background: transparent;
+    font-size: 10.5px; font-weight: 600; padding: 0 6px; cursor: pointer; white-space: nowrap;
+  }
+  .proto-seg button.is-on { background: var(--ink); color: var(--bg); }
+  .proto-count { margin-left: auto; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* ── Shared product primitives ─────────────────────────────── */
+  .icon-btn {
+    width: 44px; height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%; border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; padding: 0; color: var(--ink); flex: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .icon-btn:hover { border-color: var(--muted); }
+  .icon-btn.back-btn { border: 0; background: transparent; }
+  .icon-btn:disabled { opacity: .3; cursor: default; }
+  .text-btn {
+    min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--muted);
+    font-size: 12.5px; font-weight: 600; border-radius: 10px; cursor: pointer; white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .text-btn:hover { color: var(--ink); }
+  .btn {
+    min-height: 48px; border-radius: 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    border: 1px solid transparent; padding: 0 14px; display: inline-flex; align-items: center;
+    justify-content: center; gap: 8px; -webkit-tap-highlight-color: transparent;
+  }
+  .btn-primary { flex: 1; background: var(--accent); color: #fff; }
+  .btn-primary:disabled { opacity: .42; cursor: default; }
+  .btn-ghost { background: var(--surface); border-color: var(--border); color: var(--ink); }
+  .btn-ghost:hover { border-color: var(--muted); }
+
+  /* Scrollable question body */
+  .screen {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 10px 16px 18px;
+  }
+  .q-meta { display: flex; align-items: center; gap: 8px; min-height: 18px; margin-top: 2px; }
+  .q-eyebrow {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--accent);
+  }
+  .q-optional, .q-required {
+    margin-left: auto; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--muted); white-space: nowrap;
+  }
+  .q-required { color: var(--accent); }
+  .q-title {
+    margin: 6px 0 6px; font-family: var(--font-display); font-size: 24px; font-weight: 600;
+    line-height: 1.15; letter-spacing: -.01em;
+  }
+  .q-hint { margin: 0 0 14px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+  /* Option cards */
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .options.is-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .opt {
+    width: 100%; text-align: left; display: flex; align-items: flex-start; gap: 10px;
+    min-height: 52px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface); cursor: pointer; color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .opt:hover { border-color: var(--muted); }
+  .opt.is-selected {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .opt-dot {
+    width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none;
+    margin-top: 1px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .opt.is-selected .opt-dot { border-color: var(--accent); }
+  .opt.is-selected .opt-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .opt-swatch {
+    width: 18px; height: 18px; border-radius: 50%; flex: none; margin-top: 1px;
+    border: 1px solid rgba(0, 0, 0, .14);
+  }
+  .opt-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .opt-label { font-size: 14.5px; font-weight: 650; line-height: 1.25; }
+  .opt-cue { font-size: 12px; color: var(--muted); line-height: 1.35; }
+
+  /* Aroma/flavour wheel placeholder */
+  .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 2px 0 0; }
+  .wheel-mock {
+    width: min(276px, 78vw); aspect-ratio: 1; border-radius: 50%; position: relative;
+    background: conic-gradient(from -90deg,
+      #7b68ae 0 20%, #4f8f45 20% 35%, #b7950b 35% 48%, #c0392b 48% 62%,
+      #6c3483 62% 74%, #b08850 74% 85%, #9b7830 85% 100%);
+    box-shadow: inset 0 0 0 32px var(--surface), 0 8px 22px rgba(40, 20, 15, .07);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .wheel-hub {
+    width: 86px; height: 86px; border-radius: 50%; background: var(--surface-2);
+    border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center;
+    justify-content: center; line-height: 1.2; text-align: center;
+  }
+  .wheel-hub small { font-size: 8.5px; font-weight: 800; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  .wheel-hub strong { font-size: 12.5px; }
+  .wheel-note { margin: 0; font-size: 11.5px; color: var(--muted); text-align: center; line-height: 1.35; }
+
+  /* Progress primitives */
+  .seg-bar { display: flex; gap: 2px; width: 100%; height: 6px; }
+  .seg { flex: var(--g, 1) 1 0; height: 100%; border-radius: 999px; background: var(--track); overflow: hidden; min-width: 2px; }
+  .seg-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .progress-caption {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .wide-sections {
+    display: none; align-items: center; gap: 14px; margin-top: 7px;
+    font-size: 11px; font-weight: 600; color: var(--muted); flex-wrap: wrap;
+  }
+  .ws-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .ws-item::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--border); flex: none; }
+  .ws-item.is-done::before { background: var(--accent); opacity: .5; }
+  .ws-item.is-current { color: var(--ink); font-weight: 800; }
+  .ws-item.is-current::before { background: var(--accent); width: 8px; height: 8px; opacity: 1; }
+  @container (min-width: 600px) {
+    .wide-sections { display: flex; }
+  }
+
+  /* Selected tray / clear answer / action bar */
+  .selected-summary {
+    width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface); font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .selected-summary:hover { border-color: var(--muted); }
+  .ss-action { color: var(--accent); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .clear-action {
+    display: block; margin-left: auto; min-height: 44px; padding: 0 8px; border: 0;
+    background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600;
+    border-radius: 10px; cursor: pointer;
+  }
+  .clear-action:hover { color: var(--ink); }
+  .action-bar { flex: none; display: flex; gap: 8px; padding: 0 16px 10px; background: var(--bg); }
+
+  /* Shared confirm dialog */
+  .confirm-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; pointer-events: auto; }
+  .confirm-scrim { position: absolute; inset: 0; background: rgba(30, 18, 14, .45); }
+  .confirm-card {
+    position: relative; width: 100%; max-width: 300px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 20px; padding: 18px 18px 14px;
+    box-shadow: 0 18px 50px rgba(30, 15, 10, .3);
+  }
+  .confirm-card h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+  .confirm-card p { margin: 0 0 16px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .confirm-actions { display: flex; gap: 8px; }
+  .confirm-actions .btn { flex: 1; min-height: 44px; }
+
+  /* Shared Home / Results stubs */
+  .simple-top {
+    flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 8px 0 16px; min-height: 52px;
+  }
+  .simple-brand { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .simple-screen { padding: 12px 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .home-title {
+    margin: 26px 0 6px; font-family: var(--font-display); font-size: 34px; line-height: 1.08;
+    font-weight: 600; letter-spacing: -.02em;
+  }
+  .home-hero .q-hint { font-size: 14px; margin-bottom: 20px; }
+  .home-hero .btn { width: 100%; }
+  .results-title { margin: 6px 0 0; font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+  .note-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    padding: 16px 16px 14px; box-shadow: 0 8px 24px rgba(40, 20, 15, .06);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .note-head { font-family: var(--font-display); font-size: 21px; font-weight: 600; }
+  .note-section h3 { margin: 0 0 3px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 800; }
+  .note-section p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+  .results-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .results-actions .btn { flex: 1 1 90px; min-height: 44px; font-size: 13px; padding: 0 8px; }
+  .results-secondary { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .results-secondary .btn { min-height: 40px; font-size: 12.5px; }
+  .status-msg { margin: 0; font-size: 12px; color: var(--muted); }
+  .legal-placeholder { margin: auto 0 0; padding-top: 12px; font-size: 11px; color: var(--muted); text-align: center; }
+
+  .proto-readout { display: flex; flex-direction: column; gap: 1px; font-size: 10px; color: var(--muted); line-height: 1.35; }
+  .proto-readout b { color: var(--ink); font-weight: 700; }
+  .proto-check { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--ink); }
+  .proto-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  /* Auto-advance prototype additions */
+  .btn-block, .action-bar .btn-ghost { flex: 1; }
+  .auto-hint {
+    flex: 1; margin: 0; min-height: 48px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 12px; color: var(--muted); line-height: 1.35; padding: 0 8px;
+  }
+  .inline-notice {
+    margin: 0 0 12px; padding: 9px 12px; border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    color: var(--ink); font-size: 12px; line-height: 1.4;
+  }
+  .q-title:focus, .home-title:focus, .results-title:focus { outline: none; }
+  .opt.is-flashing { animation: opt-flash var(--flash-ms, 220ms) ease-out both; }
+  @keyframes opt-flash {
+    0% { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+    45% { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 28%, transparent); background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+    100% { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 0 transparent; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+  }
+  html[data-reduced-motion="1"] .opt.is-flashing { animation: none; }
+
+  /* ── Floating prototype switcher ───────────────────────────── */
+  .proto-switcher {
+    position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 1000;
+    display: flex; align-items: center; gap: 4px; background: #1f1714; color: #fff;
+    border: 1px solid #4a3a33; border-radius: 999px; padding: 4px 5px;
+    box-shadow: 0 10px 28px rgba(20, 10, 5, .3); font-size: 12.5px;
+  }
+  .proto-switcher button {
+    width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent;
+    color: #fff; font-size: 17px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .proto-switcher button:hover { background: rgba(255, 255, 255, .12); }
+  .proto-switcher button:focus-visible { outline-color: #fff; }
+  #variant-label { min-width: 176px; text-align: center; font-weight: 600; white-space: nowrap; padding: 0 4px; }
+  @media (max-width: 420px) { #variant-label { min-width: 148px; font-size: 11.5px; } }
+</style>
+<style>
+  /* Stacked header chrome (locked #207 Variant A), shared by all three behaviour variants */
+  .va-root {
+    flex: 1 1 auto; min-height: 0; min-width: 0;
+    display: flex; flex-direction: column; background: var(--bg);
+  }
+  .va-root .va-header {
+    flex: none; background: var(--bg);
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  }
+  .va-root .va-top { display: flex; align-items: center; gap: 4px; min-height: 46px; padding: 0 8px; }
+  /* 44px target sits at 4px so the 20px glyph lands on the 16px content edge */
+  .va-root .va-back { margin-left: -4px; }
+  .va-root .va-spacer { flex: 1 1 auto; min-width: 0; }
+  .va-root .va-restart { padding: 0 10px; }
+  .va-root .va-progress { padding: 0 16px 8px; }
+  .va-root .va-dock {
+    flex: none; display: flex; flex-direction: column; background: var(--bg);
+    border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+    padding-top: 8px;
+  }
+  .va-root .va-tray-slot { padding: 0 16px 6px; }
+  /* right padding 8px + button's own 8px keeps the label on the 16px column */
+  .va-root .va-clear-row { display: flex; justify-content: flex-end; padding: 0 8px; }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="proto-bar" id="proto-bar"></div>
+  <div id="variant-root"></div>
+  <div id="modal-root"></div>
+  <div id="sr-live" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
+
+<div class="proto-switcher" id="proto-switcher" role="group" aria-label="Prototype variant switcher">
+  <button type="button" data-switch="-1" aria-label="Previous variant">←</button>
+  <span id="variant-label">A</span>
+  <button type="button" data-switch="1" aria-label="Next variant">→</button>
+</div>
+
+<script>
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// ── Domain data (Level 2 field labels and scales; placeholder cues for the prototype) ─────────
+const STYLES = [
+  { id: 'still', label: 'Still', cue: 'Unfortified, no bubbles' },
+  { id: 'sparkling', label: 'Sparkling', cue: 'Bubbles or pressure' },
+  { id: 'sweet', label: 'Sweet', cue: 'Unfortified still sweet wine' },
+  { id: 'fortified', label: 'Fortified', cue: 'Raised or stopped with grape spirit' },
+];
+
+const COLOURS = [
+  { id: 'white', label: 'White', cue: 'Pale to golden palette', swatch: '#efe0a2' },
+  { id: 'rose', label: 'Rosé', cue: 'Pink to orange palette', swatch: '#e7a6ae' },
+  { id: 'red', label: 'Red', cue: 'Purple to brown palette', swatch: '#7d2b3a' },
+];
+
+const PALETTES = {
+  white: [
+    { id: 'lemon-green', label: 'Lemon-green', cue: 'Green-tinged yellow', swatch: '#dfe6a0' },
+    { id: 'lemon', label: 'Lemon', cue: 'Bright yellow', swatch: '#f0e07a' },
+    { id: 'gold', label: 'Gold', cue: 'Deep yellow-gold', swatch: '#e2ba4e' },
+    { id: 'amber', label: 'Amber', cue: 'Orange-gold', swatch: '#c58633' },
+    { id: 'brown', label: 'Brown', cue: 'Brownish tint', swatch: '#85562b' },
+  ],
+  rose: [
+    { id: 'pink', label: 'Pink', cue: 'Soft pink', swatch: '#f0b6c8' },
+    { id: 'pink-orange', label: 'Pink-orange', cue: 'Warm pink with orange', swatch: '#f2a58d' },
+    { id: 'orange', label: 'Orange', cue: 'Orange or copper', swatch: '#e08a4b' },
+  ],
+  red: [
+    { id: 'purple', label: 'Purple', cue: 'Blue-purple cast', swatch: '#7b2f5e' },
+    { id: 'ruby', label: 'Ruby', cue: 'Bright ruby-red', swatch: '#9b1c3d' },
+    { id: 'garnet', label: 'Garnet', cue: 'Deep red with a warm rim', swatch: '#7f2230' },
+    { id: 'tawny', label: 'Tawny', cue: 'Red-brown rim', swatch: '#a65e2e' },
+    { id: 'brown', label: 'Brown', cue: 'Brownish red', swatch: '#7a4a2b' },
+  ],
+};
+
+const FIELDS = [
+  {
+    id: 'appearance.clarity', sectionId: 'appearance', fieldLabel: 'Clarity', kind: 'single',
+    title: 'How clear is the wine?', hint: 'Tilt the glass against a light background and check for haze or particles.',
+    options: [
+      { id: 'clear', label: 'Clear', cue: 'Bright with no visible haze' },
+      { id: 'hazy', label: 'Hazy', cue: 'faulty? — haze may indicate a fault' },
+    ],
+  },
+  {
+    id: 'appearance.intensity', sectionId: 'appearance', fieldLabel: 'Intensity', kind: 'single',
+    title: 'How intense is the colour?', hint: 'Look through the wine against a white surface to judge depth of colour.',
+    options: [
+      { id: 'pale', label: 'Pale', cue: 'Light wash of colour' },
+      { id: 'medium', label: 'Medium', cue: 'Clear colour, not too deep' },
+      { id: 'deep', label: 'Deep', cue: 'Dense, opaque colour' },
+    ],
+  },
+  {
+    id: 'appearance.colour', sectionId: 'appearance', fieldLabel: 'Colour', kind: 'single',
+    title: 'What colour do you see?', hint: 'Match the rim and core against the palette for this wine colour.',
+    options: [],
+  },
+  {
+    id: 'nose.condition', sectionId: 'nose', fieldLabel: 'Condition', kind: 'single',
+    title: 'Is the nose clean?', hint: 'Check whether the aromas seem sound or show a fault.',
+    options: [
+      { id: 'clean', label: 'Clean', cue: 'Sound, with no obvious fault' },
+      { id: 'unclean', label: 'Unclean', cue: 'faulty? — something seems off' },
+    ],
+  },
+  {
+    id: 'nose.intensity', sectionId: 'nose', fieldLabel: 'Intensity', kind: 'single',
+    title: 'How intense are the aromas?', hint: 'Gauge how far from the glass the aromas reach.',
+    options: [
+      { id: 'light', label: 'Light', cue: 'Faint, close to the glass' },
+      { id: 'medium', label: 'Medium', cue: 'Clear without effort' },
+      { id: 'pronounced', label: 'Pronounced', cue: 'Fills the glass, hard to miss' },
+    ],
+  },
+  {
+    id: 'nose.aromaCharacteristics', sectionId: 'nose', fieldLabel: 'Aroma characteristics', kind: 'descriptor',
+    title: 'Which aromas do you perceive?', hint: 'Tap a group on the wheel to pick descriptors. Select all that apply.',
+  },
+  {
+    id: 'palate.sweetness', sectionId: 'palate', fieldLabel: 'Sweetness', kind: 'single',
+    title: 'How sweet is the wine?', hint: 'Judge residual sweetness on the tip of the tongue, not fruitiness.',
+    options: [
+      { id: 'dry', label: 'Dry', cue: 'No discernible sweetness' },
+      { id: 'off-dry', label: 'Off-dry', cue: 'Faint hint of sweetness' },
+      { id: 'medium', label: 'Medium', cue: 'Clear sweetness, still balanced' },
+      { id: 'sweet', label: 'Sweet', cue: 'Sweetness dominates the palate' },
+    ],
+  },
+  {
+    id: 'palate.acidity', sectionId: 'palate', fieldLabel: 'Acidity', kind: 'single',
+    title: 'How acidic is the wine?', hint: 'Notice the mouth-watering, tingling sensation along the sides of the tongue.',
+    options: [
+      { id: 'low', label: 'Low', cue: 'Soft, with little salivation' },
+      { id: 'medium', label: 'Medium', cue: 'Fresh, noticeable lift' },
+      { id: 'high', label: 'High', cue: 'Sharp and mouth-watering' },
+    ],
+  },
+  {
+    id: 'palate.tannin', sectionId: 'palate', fieldLabel: 'Tannin', kind: 'single',
+    title: 'How much tannin do you feel?', hint: 'Feel for the drying, gripping sensation on the gums.',
+    options: [
+      { id: 'low', label: 'Low', cue: 'Gentle grip' },
+      { id: 'medium', label: 'Medium', cue: 'Noticeable drying grip' },
+      { id: 'high', label: 'High', cue: 'Firm, mouth-drying grip' },
+    ],
+  },
+  {
+    id: 'palate.alcohol', sectionId: 'palate', fieldLabel: 'Alcohol', kind: 'single',
+    title: 'How warm is the wine?', hint: 'Notice the warming sensation in the mouth and throat.',
+    options: [
+      { id: 'low', label: 'Low', cue: 'Little warmth' },
+      { id: 'medium', label: 'Medium', cue: 'Gentle warmth' },
+      { id: 'high', label: 'High', cue: 'Noticeable heat' },
+    ],
+  },
+  {
+    id: 'palate.body', sectionId: 'palate', fieldLabel: 'Body', kind: 'single',
+    title: 'How full-bodied is the wine?', hint: 'Judge the weight and texture of the wine across the whole palate.',
+    options: [
+      { id: 'light', label: 'Light', cue: 'Watery, delicate' },
+      { id: 'medium', label: 'Medium', cue: 'Balanced weight' },
+      { id: 'full', label: 'Full', cue: 'Rich, weighty texture' },
+    ],
+  },
+  {
+    id: 'palate.flavourIntensity', sectionId: 'palate', fieldLabel: 'Flavour intensity', kind: 'single',
+    title: 'How intense are the flavours?', hint: 'Gauge how persistent and concentrated the flavours feel.',
+    options: [
+      { id: 'light', label: 'Light', cue: 'Faint and short-lived' },
+      { id: 'medium', label: 'Medium', cue: 'Clear, not overwhelming' },
+      { id: 'pronounced', label: 'Pronounced', cue: 'Concentrated and vivid' },
+    ],
+  },
+  {
+    id: 'palate.flavourCharacteristics', sectionId: 'palate', fieldLabel: 'Flavour characteristics', kind: 'descriptor',
+    title: 'Which flavours do you perceive?', hint: 'Pick descriptors on the wheel, or copy your nose picks if you have them.',
+  },
+  {
+    id: 'palate.finish', sectionId: 'palate', fieldLabel: 'Finish', kind: 'single',
+    title: 'How long is the finish?', hint: 'Count how long the flavours linger after swallowing.',
+    options: [
+      { id: 'short', label: 'Short', cue: 'Fades quickly' },
+      { id: 'medium', label: 'Medium', cue: 'Lingers a few seconds' },
+      { id: 'long', label: 'Long', cue: 'Stays with you' },
+    ],
+  },
+  {
+    id: 'conclusions.qualityLevel', sectionId: 'conclusions', fieldLabel: 'Quality level', kind: 'single',
+    title: 'What is the overall quality?', hint: 'Weigh balance, length, intensity and complexity together.',
+    options: [
+      { id: 'faulty', label: 'Faulty', cue: 'Has a clear fault' },
+      { id: 'poor', label: 'Poor', cue: 'Little pleasure or balance' },
+      { id: 'acceptable', label: 'Acceptable', cue: 'Simple but sound' },
+      { id: 'good', label: 'Good', cue: 'Well made and enjoyable' },
+      { id: 'very good', label: 'Very good', cue: 'Strong balance and length' },
+      { id: 'outstanding', label: 'Outstanding', cue: 'Exceptional depth and complexity' },
+    ],
+  },
+];
+
+function fieldsFor(sectionId) {
+  return FIELDS.filter(f => f.sectionId === sectionId);
+}
+
+function buildSections(colour) {
+  const mk = (field) => ({
+    ...field,
+    options: field.id === 'appearance.colour' ? PALETTES[colour] : field.options,
+    required: false,
+  });
+  const sections = [
+    {
+      id: 'classification', label: 'Classification',
+      steps: [
+        {
+          id: 'classification.style', sectionId: 'classification', sectionLabel: 'Classification',
+          fieldLabel: 'Wine style', kind: 'single', required: true, grid: true,
+          title: 'Which style is the wine?',
+          hint: 'Choose the production style. Classification is required; everything after it is optional.',
+          options: STYLES,
+        },
+        {
+          id: 'classification.colour', sectionId: 'classification', sectionLabel: 'Classification',
+          fieldLabel: 'Wine colour', kind: 'single', required: true, grid: true,
+          title: 'What colour is the wine?',
+          hint: 'Colour sets the appearance palette and filters the aroma lexicon.',
+          options: COLOURS,
+        },
+      ],
+    },
+    { id: 'appearance', label: 'Appearance', steps: fieldsFor('appearance').map(mk) },
+    { id: 'nose', label: 'Nose', steps: fieldsFor('nose').map(mk) },
+    {
+      id: 'palate', label: 'Palate',
+      steps: fieldsFor('palate').filter(f => f.id !== 'palate.tannin' || colour === 'red').map(mk),
+    },
+    { id: 'conclusions', label: 'Conclusions', steps: fieldsFor('conclusions').map(mk) },
+  ];
+  for (const section of sections) {
+    for (const step of section.steps) {
+      step.sectionId = section.id;
+      step.sectionLabel = section.label;
+    }
+  }
+  return sections;
+}
+
+function flatSteps(colour) {
+  return buildSections(colour).flatMap(section => section.steps);
+}
+
+// ── State (in memory only) ──────────────────────────────────────
+function presetMidAnswers() {
+  return {
+    'classification.style': 'still',
+    'classification.colour': 'red',
+    'appearance.clarity': 'clear',
+    'appearance.intensity': 'deep',
+    'appearance.colour': 'ruby',
+    'nose.condition': 'clean',
+    'nose.intensity': 'pronounced',
+    'palate.sweetness': 'dry',
+    'palate.acidity': 'medium',
+  };
+}
+
+const prefersReducedMotion = typeof window.matchMedia === 'function'
+  && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const state = {
+  variant: 'A',
+  theme: 'light',
+  frame: 'phone',
+  view: 'wizard',
+  scenario: 'mid',
+  colour: 'red',
+  style: 'still',
+  stepId: 'palate.acidity',
+  answers: presetMidAnswers(),
+  menuOpen: false,
+  confirmOpen: false,
+  statusMsg: '',
+  reducedMotion: prefersReducedMotion,
+  flashMs: 220,
+  pending: null,
+  pruneNotice: '',
+  lastInput: '—',
+  lastAnnouncement: '—',
+  navBack: false,
+};
+
+const VARIANTS = {
+  A: { label: 'Explicit Skip/Next', auto: 'none' },
+  B: { label: 'Auto-advance all', auto: 'all' },
+  C: { label: 'Auto-advance optional', auto: 'optional' },
+};
+
+function isDescriptor(step) { return step.kind === 'descriptor'; }
+
+function isAutoStep(step) {
+  const mode = VARIANTS[state.variant].auto;
+  if (mode === 'none' || step.kind !== 'single') return false;
+  if (mode === 'optional' && step.required) return false;
+  return true;
+}
+
+function cancelPending() {
+  if (state.pending && state.pending.timer) clearTimeout(state.pending.timer);
+  state.pending = null;
+}
+
+function isAnswered(step) {
+  if (isDescriptor(step)) return true; // fixed sample picks for the wheel mock
+  return Boolean(state.answers[step.id]);
+}
+
+function progress() {
+  const sections = buildSections(state.colour);
+  const steps = sections.flatMap(section => section.steps);
+  let currentStep = steps.find(step => step.id === state.stepId);
+  if (!currentStep) {
+    currentStep = steps[0];
+    state.stepId = currentStep.id;
+  }
+  const currentIndex = steps.indexOf(currentStep);
+  const currentSectionIndex = sections.findIndex(section => section.steps.some(step => step.id === currentStep.id));
+  const sectionSteps = sections[currentSectionIndex].steps;
+  const inSectionIndex = sectionSteps.findIndex(step => step.id === currentStep.id);
+  return {
+    sections,
+    steps,
+    currentStep,
+    currentIndex,
+    currentSectionIndex,
+    inSectionIndex,
+    currentSectionCount: sectionSteps.length,
+    position: currentIndex + 1,
+    total: steps.length,
+  };
+}
+
+function sectionFillPercent(index, p) {
+  if (index < p.currentSectionIndex) return 100;
+  if (index > p.currentSectionIndex) return 0;
+  return ((p.inSectionIndex + 1) / p.currentSectionCount) * 100;
+}
+
+// ── Shared markup helpers exposed to variants via ctx ───────────
+const BACK_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MOON_ICON = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const SUN_ICON = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const MORE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/></svg>';
+
+function backButtonHtml(extraClass) {
+  return `<button type="button" class="icon-btn back-btn${extraClass ? ' ' + extraClass : ''}" data-action="back" aria-label="Back">${BACK_ICON}</button>`;
+}
+
+function themeButtonHtml(extraClass) {
+  const label = state.theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+  return `<button type="button" class="icon-btn${extraClass ? ' ' + extraClass : ''}" data-action="theme" aria-label="${label}">${state.theme === 'light' ? MOON_ICON : SUN_ICON}</button>`;
+}
+
+function restartButtonHtml(extraClass) {
+  return `<button type="button" class="text-btn${extraClass ? ' ' + extraClass : ''}" data-action="restart">Start over</button>`;
+}
+
+function menuButtonHtml(extraClass) {
+  return `<button type="button" class="icon-btn${extraClass ? ' ' + extraClass : ''}" data-action="toggle-menu" aria-label="More actions" aria-haspopup="menu" aria-expanded="${state.menuOpen}">${MORE_ICON}</button>`;
+}
+
+function segBarHtml() {
+  const p = progress();
+  const valueText = `${p.currentStep.sectionLabel}, question ${p.inSectionIndex + 1} of ${p.currentSectionCount}; ${p.position} of ${p.total} complete`;
+  return `<div class="seg-bar" role="progressbar" aria-label="Tasting progress" aria-valuemin="1" aria-valuemax="${p.total}" aria-valuenow="${p.position}" aria-valuetext="${escapeHtml(valueText)}">` +
+    p.sections.map((section, index) => {
+      const pct = sectionFillPercent(index, p);
+      return `<div class="seg" style="--g:${section.steps.length}"><div class="seg-fill" style="width:${pct}%"></div></div>`;
+    }).join('') +
+    '</div>';
+}
+
+function captionHtml() {
+  const p = progress();
+  return `<div class="progress-caption"><span>${escapeHtml(p.currentStep.sectionLabel)} · ${p.inSectionIndex + 1} of ${p.currentSectionCount}</span><span>${p.position} of ${p.total}</span></div>`;
+}
+
+function wideSectionsHtml(extraClass) {
+  const p = progress();
+  return `<div class="wide-sections${extraClass ? ' ' + extraClass : ''}" aria-hidden="true">` +
+    p.sections.map((section, index) => {
+      const cls = index < p.currentSectionIndex ? 'is-done' : index === p.currentSectionIndex ? 'is-current' : 'is-upcoming';
+      return `<span class="ws-item ${cls}">${escapeHtml(section.label)}</span>`;
+    }).join('') +
+    '</div>';
+}
+
+function questionHtml() {
+  const p = progress();
+  const step = p.currentStep;
+  const meta = `<div class="q-meta"><span class="q-eyebrow">${escapeHtml(step.sectionLabel)} · ${escapeHtml(step.fieldLabel)}</span>` +
+    `<span class="${step.required ? 'q-required' : 'q-optional'}">${step.required ? 'Required' : 'Optional'}</span></div>`;
+  const head = `<h1 class="q-title" id="q-title" tabindex="-1">${escapeHtml(step.title)}</h1>` +
+    `<p class="q-hint" id="q-hint">${escapeHtml(step.hint)}</p>`;
+  const notice = step.id === 'classification.colour' && state.pruneNotice
+    ? `<p class="inline-notice" role="status">${escapeHtml(state.pruneNotice)}</p>`
+    : '';
+  let body = '';
+  if (isDescriptor(step)) {
+    body = `<div class="wheel-wrap">` +
+      `<div class="wheel-mock" role="img" aria-label="Aroma wheel placeholder"><div class="wheel-hub"><small>${step.sectionId === 'nose' ? 'Nose' : 'Palate'}</small><strong>3 picked</strong></div></div>` +
+      `<p class="wheel-note">Wheel picker placeholder — interaction fixed in #204.</p>` +
+      `</div>`;
+  } else {
+    const selected = state.answers[step.id];
+    const flashing = !state.reducedMotion && state.pending && state.pending.stepId === step.id
+      ? state.pending.optionId
+      : null;
+    const tabStop = step.options.some(opt => opt.id === selected)
+      ? selected
+      : (step.options[0] && step.options[0].id);
+    const options = step.options.map(opt => {
+      const sel = selected === opt.id;
+      const marker = opt.swatch
+        ? `<span class="opt-swatch" style="background:${opt.swatch}" aria-hidden="true"></span>`
+        : `<span class="opt-dot" aria-hidden="true"></span>`;
+      return `<button type="button" role="radio" aria-checked="${sel}" tabindex="${opt.id === tabStop ? '0' : '-1'}" class="opt${sel ? ' is-selected' : ''}${flashing === opt.id ? ' is-flashing' : ''}" data-action="select-option" data-option="${escapeHtml(opt.id)}">` +
+        marker +
+        `<span class="opt-copy"><span class="opt-label">${escapeHtml(opt.label)}</span>` +
+        (opt.cue ? `<span class="opt-cue">${escapeHtml(opt.cue)}</span>` : '') +
+        `</span></button>`;
+    }).join('');
+    body = `<div class="options${step.grid ? ' is-grid' : ''}" role="radiogroup" aria-labelledby="q-title" aria-describedby="q-hint" style="--flash-ms:${state.flashMs}ms">${options}</div>`;
+  }
+  return `<main class="screen">${meta}${head}${notice}${body}</main>`;
+}
+
+function trayHtml() {
+  const step = progress().currentStep;
+  if (!isDescriptor(step)) return '';
+  return `<button type="button" class="selected-summary">` +
+    `<span class="ss-title">Selected — 3</span>` +
+    `<span class="ss-action">Review picks <span aria-hidden="true">›</span></span></button>`;
+}
+
+function clearAnswerHtml() {
+  const step = progress().currentStep;
+  if (isDescriptor(step) || step.required) return '';
+  if (!state.answers[step.id]) return '';
+  return `<button type="button" class="clear-action" data-action="clear-answer">Clear answer</button>`;
+}
+
+function forwardButtonHtml() {
+  const step = progress().currentStep;
+  const answered = isAnswered(step);
+  const disabled = step.required && !answered;
+  const label = step.required ? 'Next' : (isDescriptor(step) || answered ? 'Next' : 'Skip');
+  return `<button type="button" class="btn btn-primary" data-action="next"${disabled ? ' disabled' : ''}>${label}</button>`;
+}
+
+function autoActionHtml(step) {
+  if (!step.required && !isAnswered(step)) {
+    return `<div class="action-bar"><button type="button" class="btn btn-ghost btn-block" data-action="next">Skip</button></div>`;
+  }
+  return `<div class="action-bar"><p class="auto-hint">Tap an option to continue</p></div>`;
+}
+
+function stackedHtml() {
+  const step = progress().currentStep;
+  const tray = trayHtml();
+  const clear = clearAnswerHtml();
+  const auto = isAutoStep(step);
+  return `<div class="va-root">` +
+    `<header class="va-header">` +
+      `<div class="va-top">` +
+        backButtonHtml('va-back') +
+        `<span class="va-spacer" aria-hidden="true"></span>` +
+        restartButtonHtml('va-restart') +
+        themeButtonHtml() +
+      `</div>` +
+      `<div class="va-progress">` +
+        segBarHtml() +
+        captionHtml() +
+        wideSectionsHtml() +
+      `</div>` +
+    `</header>` +
+    questionHtml() +
+    `<div class="va-dock">` +
+      (tray ? `<div class="va-tray-slot">${tray}</div>` : '') +
+      (clear ? `<div class="va-clear-row">${clear}</div>` : '') +
+      (auto ? autoActionHtml(step) : `<div class="action-bar">${forwardButtonHtml()}</div>`) +
+    `</div>` +
+  `</div>`;
+}
+
+// ── Shared Home / Results stubs ─────────────────────────────────
+function optionLabelFor(stepId, optionId) {
+  for (const step of flatSteps(state.colour)) {
+    if (step.id === stepId && step.options) {
+      const option = step.options.find(opt => opt.id === optionId);
+      if (option) return option.label;
+    }
+  }
+  return optionId;
+}
+
+function capitalize(text) {
+  if (!text) return '';
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function buildNote() {
+  const val = (id) => state.answers[id] ? optionLabelFor(id, state.answers[id]) : null;
+  const style = val('classification.style') || 'Still';
+  const colour = val('classification.colour') || capitalize(state.colour);
+  const header = `${style} · ${colour}`;
+  const parts = [];
+
+  const appearance = [];
+  if (val('appearance.clarity')) appearance.push(val('appearance.clarity'));
+  if (val('appearance.intensity')) appearance.push(val('appearance.intensity').toLowerCase());
+  if (val('appearance.colour')) appearance.push(val('appearance.colour').toLowerCase());
+  if (appearance.length) parts.push({ heading: 'APPEARANCE', text: capitalize(appearance.join(', ')) + '.' });
+
+  const nose = [];
+  if (val('nose.condition')) nose.push(val('nose.condition'));
+  if (val('nose.intensity')) nose.push(val('nose.intensity').toLowerCase() + ' intensity');
+  if (nose.length) parts.push({ heading: 'NOSE', text: capitalize(nose.join(', ')) + '. Aromas: blackcurrant and vanilla (placeholder).' });
+
+  const palate = [];
+  if (val('palate.sweetness')) palate.push(val('palate.sweetness'));
+  if (val('palate.acidity')) palate.push(val('palate.acidity').toLowerCase() + ' acidity');
+  if (val('palate.tannin')) palate.push(val('palate.tannin').toLowerCase() + ' tannin');
+  if (val('palate.alcohol')) palate.push(val('palate.alcohol').toLowerCase() + ' alcohol');
+  if (val('palate.body')) palate.push(val('palate.body').toLowerCase() + ' body');
+  if (val('palate.flavourIntensity')) palate.push(val('palate.flavourIntensity').toLowerCase() + ' flavour intensity');
+  if (val('palate.finish')) palate.push(val('palate.finish').toLowerCase() + ' finish');
+  if (palate.length) parts.push({ heading: 'PALATE', text: capitalize(palate.join(', ')) + '.' });
+
+  if (val('conclusions.qualityLevel')) parts.push({ heading: 'CONCLUSIONS', text: capitalize(val('conclusions.qualityLevel')) + '.' });
+
+  const html = `<div class="note-head">${escapeHtml(header)}</div>` +
+    parts.map(part => `<section class="note-section"><h3>${part.heading}</h3><p>${escapeHtml(part.text)}</p></section>`).join('');
+  return { html, partial: parts.length === 0 };
+}
+
+function renderSimple(view) {
+  if (view === 'home') {
+    return `<div class="simple-top"><span class="simple-brand">Wine Tasting Notes</span>${themeButtonHtml()}</div>` +
+      `<main class="screen simple-screen">` +
+      `<div class="home-hero"><h1 class="home-title" tabindex="-1">Taste, notice, write it down.</h1>` +
+      `<p class="q-hint">A guided tasting wizard that turns your observations into a tasting note.</p>` +
+      `<button type="button" class="btn btn-primary" data-action="start-tasting">Start tasting</button></div>` +
+      `<p class="legal-placeholder">Legal disclaimer footer (per #205)</p></main>`;
+  }
+  if (view === 'results') {
+    const note = buildNote();
+    return `<div class="simple-top"><span class="simple-brand">Tasting note</span>${themeButtonHtml()}</div>` +
+      `<main class="screen simple-screen">` +
+      `<h1 class="results-title" tabindex="-1">Tasting note</h1>` +
+      `<div class="note-card">${note.html}</div>` +
+      (note.partial ? '<p class="wheel-note">Only the classification is set. Edit answers to add more detail.</p>' : '') +
+      `<div class="results-actions">` +
+      `<button type="button" class="btn btn-primary" data-action="copy">Copy</button>` +
+      `<button type="button" class="btn btn-ghost" data-action="download">Download .md</button>` +
+      `<button type="button" class="btn btn-ghost" data-action="share">Share</button>` +
+      `</div>` +
+      `<div class="results-secondary">` +
+      `<button type="button" class="btn btn-ghost" data-action="edit-answers">Edit answers</button>` +
+      `<button type="button" class="text-btn" data-action="restart">Start over</button>` +
+      `</div>` +
+      (state.statusMsg ? `<p class="status-msg" role="status">${escapeHtml(state.statusMsg)}</p>` : '') +
+      `<p class="legal-placeholder">Legal disclaimer footer (per #205)</p>` +
+      `</main>`;
+  }
+  return '';
+}
+
+// ── State transitions ───────────────────────────────────────────
+function applyScenario(key, { renderNow = true } = {}) {
+  cancelPending();
+  state.scenario = key;
+  state.menuOpen = false;
+  state.confirmOpen = false;
+  state.statusMsg = '';
+  state.pruneNotice = '';
+  state.lastInput = '—';
+  state.lastAnnouncement = '—';
+  state.view = 'wizard';
+  const reset = { colour: 'white', style: 'still', answers: {} };
+  if (key === 'mid') {
+    Object.assign(state, { colour: 'red', style: 'still', answers: presetMidAnswers(), stepId: 'palate.acidity' });
+  } else if (key === 'classification') {
+    Object.assign(state, reset, { stepId: 'classification.style' });
+  } else if (key === 'classification-colour') {
+    Object.assign(state, reset, {
+      answers: { 'classification.style': 'still' },
+      stepId: 'classification.colour',
+    });
+  } else if (key === 'appearance') {
+    Object.assign(state, reset, { answers: { 'classification.style': 'still', 'classification.colour': 'white' }, stepId: 'appearance.clarity' });
+  } else if (key === 'nose-picker') {
+    Object.assign(state, { colour: 'red', style: 'still', answers: presetMidAnswers(), stepId: 'nose.aromaCharacteristics' });
+  } else if (key === 'palate-picker') {
+    Object.assign(state, { colour: 'red', style: 'still', answers: presetMidAnswers(), stepId: 'palate.flavourCharacteristics' });
+  } else if (key === 'conclusions') {
+    Object.assign(state, { colour: 'red', style: 'still', answers: presetMidAnswers(), stepId: 'conclusions.qualityLevel' });
+  } else if (key === 'results') {
+    Object.assign(state, {
+      colour: 'red', style: 'still',
+      answers: { ...presetMidAnswers(), 'palate.body': 'full', 'conclusions.qualityLevel': 'very good' },
+      view: 'results',
+    });
+  } else if (key === 'home') {
+    Object.assign(state, reset, { view: 'home', stepId: 'classification.style' });
+  }
+  state.navBack = false;
+  if (renderNow) render();
+}
+
+function pruneForColour(colour) {
+  const cleared = [];
+  const paletteIds = PALETTES[colour].map(opt => opt.id);
+  if (state.answers['appearance.colour'] && !paletteIds.includes(state.answers['appearance.colour'])) {
+    delete state.answers['appearance.colour'];
+    cleared.push('Appearance colour');
+  }
+  if (colour !== 'red' && state.answers['palate.tannin']) {
+    delete state.answers['palate.tannin'];
+    cleared.push('Tannin');
+  }
+  return cleared;
+}
+
+function setColour(colour, { keepClassificationAnswer = false } = {}) {
+  const oldStepId = state.stepId;
+  state.colour = colour;
+  if (state.answers['classification.colour'] || (state.view === 'wizard' && oldStepId === 'classification.colour' && keepClassificationAnswer)) {
+    state.answers['classification.colour'] = colour;
+  }
+  pruneForColour(colour);
+  state.pruneNotice = '';
+  const steps = flatSteps(colour);
+  if (!steps.some(step => step.id === oldStepId)) {
+    state.stepId = steps.some(step => step.id === 'palate.alcohol') ? 'palate.alcohol' : steps[0].id;
+  }
+  render();
+}
+
+function applyAnswer(step, optionId) {
+  state.answers[step.id] = optionId;
+  if (step.id === 'classification.style') {
+    state.style = optionId;
+  } else if (step.id === 'classification.colour') {
+    state.colour = optionId;
+    const cleared = pruneForColour(optionId);
+    const label = (COLOURS.find(colour => colour.id === optionId) || {}).label || optionId;
+    state.pruneNotice = cleared.length
+      ? `Cleared answers not available for ${label}: ${cleared.join(', ')}.`
+      : '';
+    const steps = flatSteps(optionId);
+    if (!steps.some(s => s.id === state.stepId)) {
+      state.stepId = steps[0].id;
+    }
+  }
+}
+
+function next() {
+  cancelPending();
+  const p = progress();
+  const step = p.currentStep;
+  if (step.required && !isAnswered(step)) return;
+  const oldStepId = state.stepId;
+  state.scenario = '';
+  state.menuOpen = false;
+  state.statusMsg = '';
+  if (p.currentIndex >= p.steps.length - 1) {
+    state.view = 'results';
+  } else {
+    state.stepId = p.steps[p.currentIndex + 1].id;
+  }
+  if (oldStepId === 'classification.colour' && state.stepId !== oldStepId) {
+    state.pruneNotice = '';
+  }
+  state.navBack = false;
+  render();
+}
+
+function back() {
+  cancelPending();
+  const p = progress();
+  const oldStepId = state.stepId;
+  state.scenario = '';
+  state.menuOpen = false;
+  state.statusMsg = '';
+  state.lastInput = 'Back';
+  if (p.currentIndex <= 0) {
+    state.view = 'home';
+  } else {
+    state.stepId = p.steps[p.currentIndex - 1].id;
+  }
+  if (oldStepId === 'classification.colour' && state.stepId !== oldStepId) {
+    state.pruneNotice = '';
+  }
+  state.navBack = true;
+  render();
+}
+
+function selectOption(optionId, source) {
+  if (state.pending) return;
+  const p = progress();
+  const step = p.currentStep;
+  state.scenario = '';
+  state.statusMsg = '';
+  applyAnswer(step, optionId);
+  if (!isAutoStep(step)) {
+    state.lastInput = `${source} → selected (Next stays)`;
+    render({ focusOptionId: optionId });
+    return;
+  }
+  if (state.reducedMotion) {
+    state.lastInput = `${source} → reduced motion: instant advance`;
+    next();
+    return;
+  }
+  const delay = state.flashMs;
+  state.lastInput = `${source} → flash ${delay}ms → auto-advance`;
+  const timer = setTimeout(() => {
+    if (!state.pending || state.pending.timer !== timer) return;
+    state.pending = null;
+    next();
+  }, delay);
+  state.pending = { stepId: step.id, optionId, timer };
+  render({ focusOptionId: optionId });
+}
+
+function selectByArrow(optionId) {
+  if (state.pending) return;
+  const step = progress().currentStep;
+  if (isDescriptor(step)) return;
+  state.scenario = '';
+  state.statusMsg = '';
+  applyAnswer(step, optionId);
+  state.lastInput = 'Arrow key → selection only (no advance)';
+  render({ focusOptionId: optionId });
+}
+
+function clearAnswer() {
+  cancelPending();
+  const step = progress().currentStep;
+  if (step.required || isDescriptor(step)) return;
+  state.scenario = '';
+  state.lastInput = 'Clear answer';
+  delete state.answers[step.id];
+  render({ focusSelector: '[data-action="next"]' });
+}
+
+function confirmStartOver() {
+  cancelPending();
+  state.pruneNotice = '';
+  state.answers = {};
+  state.colour = 'white';
+  state.style = 'still';
+  state.view = 'wizard';
+  state.stepId = 'classification.style';
+  state.scenario = '';
+  state.confirmOpen = false;
+  state.menuOpen = false;
+  state.statusMsg = '';
+  state.lastInput = 'Start over confirmed';
+  render();
+}
+
+function handleAction(action, el, event) {
+  if (action === 'toggle-menu') {
+    state.menuOpen = !state.menuOpen;
+    render();
+    return;
+  }
+  if (action !== 'restart' && action !== 'toggle-menu' && !action.startsWith('confirm-')) {
+    state.menuOpen = false;
+  }
+  switch (action) {
+    case 'back': back(); break;
+    case 'next':
+      state.lastInput = el && el.textContent.trim() === 'Skip' ? 'Skip button' : 'Next button';
+      next();
+      break;
+    case 'select-option':
+      selectOption(el.dataset.option, event && event.detail === 0 ? 'keyboard/AT activation' : 'pointer/tap');
+      break;
+    case 'clear-answer': clearAnswer(); break;
+    case 'restart':
+      cancelPending();
+      state.menuOpen = false;
+      state.confirmOpen = true;
+      render();
+      break;
+    case 'confirm-cancel':
+      state.confirmOpen = false;
+      render();
+      break;
+    case 'confirm-confirm':
+      confirmStartOver();
+      break;
+    case 'theme':
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      render();
+      break;
+    case 'start-tasting':
+      cancelPending();
+      state.view = 'wizard';
+      state.scenario = '';
+      state.stepId = flatSteps(state.colour)[0].id;
+      state.lastInput = 'Start tasting';
+      render();
+      break;
+    case 'edit-answers': {
+      cancelPending();
+      const steps = flatSteps(state.colour);
+      state.view = 'wizard';
+      state.scenario = '';
+      state.stepId = steps[steps.length - 1].id;
+      state.statusMsg = '';
+      state.lastInput = 'Edit answers';
+      render();
+      break;
+    }
+    case 'copy':
+      state.statusMsg = 'Copied the Markdown note (prototype stub).';
+      render();
+      break;
+    case 'download':
+      state.statusMsg = 'Downloading tasting-note.md (prototype stub).';
+      render();
+      break;
+    case 'share':
+      state.statusMsg = 'Sharing the Markdown note (prototype stub).';
+      render();
+      break;
+    default:
+      break;
+  }
+}
+
+// ── Prototype harness ───────────────────────────────────────────
+const SCENARIOS = [
+  ['mid', 'Mid-flow · Palate acidity (answered)'],
+  ['classification', 'Classification · Style (required)'],
+  ['classification-colour', 'Classification · Colour (required)'],
+  ['appearance', 'Appearance · Clarity (unanswered)'],
+  ['nose-picker', 'Nose · Aroma picker (descriptor)'],
+  ['palate-picker', 'Palate · Flavour picker (descriptor)'],
+  ['conclusions', 'Conclusions · Quality (unanswered)'],
+  ['results', 'Results'],
+  ['home', 'Home'],
+];
+
+function autoRuleText(cfg) {
+  if (cfg.auto === 'none') return 'Explicit Skip/Next (baseline)';
+  if (cfg.auto === 'all') return 'Auto: all single-select · Skip if optional unanswered';
+  return 'Auto: optional single-select only · Next on Classification';
+}
+
+function renderProtoBar() {
+  const bar = document.getElementById('proto-bar');
+  const p = progress();
+  const cfg = VARIANTS[state.variant];
+  const scenarioOptions = (state.scenario === '' ? '<option value="" selected>Custom step</option>' : '') +
+    SCENARIOS.map(([key, label]) => `<option value="${key}"${state.scenario === key ? ' selected' : ''}>${label}</option>`).join('');
+  const colourButtons = COLOURS.map(colour =>
+    `<button type="button" data-proto-colour="${colour.id}" class="${state.colour === colour.id ? 'is-on' : ''}">${colour.label}</button>`
+  ).join('');
+  const frameButtons = [['phone', 'Phone'], ['wide', 'Wide']].map(([key, label]) =>
+    `<button type="button" data-proto-frame="${key}" class="${state.frame === key ? 'is-on' : ''}">${label}</button>`
+  ).join('');
+  const flashChoices = [160, 220, 250, 320];
+  if (!flashChoices.includes(state.flashMs)) flashChoices.push(state.flashMs);
+  flashChoices.sort((a, b) => a - b);
+  const flashOptions = flashChoices.map(ms =>
+    `<option value="${ms}"${state.flashMs === ms ? ' selected' : ''}>${ms}ms</option>`
+  ).join('');
+  bar.innerHTML = `
+    <div class="proto-row">
+      <span class="proto-badge">Prototype</span>
+      <span class="proto-label">Screen</span>
+      <select class="proto-select" data-proto-scenario aria-label="Prototype scenario">${scenarioOptions}</select>
+      <span class="proto-count">${state.view === 'wizard' ? `${p.position}/${p.total}` : state.view}</span>
+    </div>
+    <div class="proto-row">
+      <span class="proto-label">Colour</span>
+      <div class="proto-seg" role="group" aria-label="Wine colour">${colourButtons}</div>
+      <span class="proto-label">Frame</span>
+      <div class="proto-seg" role="group" aria-label="Frame width">${frameButtons}</div>
+    </div>
+    <div class="proto-row">
+      <span class="proto-label">Motion</span>
+      <label class="proto-check">Flash
+        <select class="proto-select" data-proto-flash aria-label="Flash duration">${flashOptions}</select>
+      </label>
+      <label class="proto-check">
+        <input type="checkbox" data-proto-reduced ${state.reducedMotion ? 'checked' : ''}> Reduced motion
+      </label>
+    </div>
+    <div class="proto-row proto-readout">
+      <span><b>Rule:</b> ${escapeHtml(autoRuleText(cfg))}</span>
+      <span><b>Live:</b> <span id="proto-live">—</span></span>
+      <span><b>Focus:</b> <span id="proto-focus">—</span></span>
+      <span><b>Input:</b> <span id="proto-input">—</span></span>
+    </div>`;
+}
+
+function describeFocus() {
+  const el = document.activeElement;
+  if (!el || el === document.body) return 'body';
+  const tag = el.tagName.toLowerCase();
+  const role = el.getAttribute('role');
+  const label = el.getAttribute('aria-label') || (el.textContent || '').replace(/\s+/g, ' ').trim();
+  return `${tag}${role ? `[${role}]` : ''}${label ? ` "${label.slice(0, 44)}"` : ''}`;
+}
+
+function updateHarnessReadout() {
+  const live = document.getElementById('proto-live');
+  const focus = document.getElementById('proto-focus');
+  const input = document.getElementById('proto-input');
+  if (live) live.textContent = state.lastAnnouncement;
+  if (focus) focus.textContent = describeFocus();
+  if (input) input.textContent = state.lastInput;
+}
+
+function renderModal() {
+  const root = document.getElementById('modal-root');
+  if (!state.confirmOpen) {
+    root.innerHTML = '';
+    return;
+  }
+  root.innerHTML = `
+    <div class="confirm-layer">
+      <div class="confirm-scrim" data-action="confirm-cancel"></div>
+      <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <h2 id="confirm-title">Start over?</h2>
+        <p>This clears all your answers and returns to the first question.</p>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-ghost" data-action="confirm-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" data-action="confirm-confirm">Start over</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function announceScreen() {
+  let text;
+  if (state.view === 'wizard') {
+    const p = progress();
+    text = `${p.currentStep.sectionLabel}, question ${p.inSectionIndex + 1} of ${p.currentSectionCount}; ${p.position} of ${p.total} complete`;
+  } else {
+    text = state.view === 'results' ? 'Tasting note' : 'Home';
+  }
+  state.lastAnnouncement = text;
+  const live = document.getElementById('sr-live');
+  if (live) live.textContent = text;
+}
+
+function focusHeading() {
+  const heading = document.querySelector('#variant-root h1[tabindex="-1"]');
+  if (heading) heading.focus({ preventScroll: true });
+}
+
+function focusOption(optionId) {
+  const el = [...document.querySelectorAll('#variant-root [data-option]')]
+    .find(node => node.dataset.option === optionId);
+  if (el) el.focus({ preventScroll: true });
+}
+
+let lastKey = null;
+const scrollStore = {};
+
+function render(opts = {}) {
+  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.dataset.reducedMotion = state.reducedMotion ? '1' : '0';
+  document.documentElement.style.setProperty('--flash-ms', `${state.flashMs}ms`);
+  const phone = document.getElementById('phone');
+  phone.classList.toggle('is-wide', state.frame === 'wide');
+  const root = document.getElementById('variant-root');
+  const prevScreen = root.querySelector('.screen');
+  const oldKey = lastKey;
+  if (prevScreen && oldKey) scrollStore[oldKey] = prevScreen.scrollTop;
+
+  const html = state.view === 'wizard' ? stackedHtml() : renderSimple(state.view);
+  root.innerHTML = html;
+  renderProtoBar();
+  renderModal();
+
+  const cfg = VARIANTS[state.variant];
+  document.getElementById('variant-label').textContent = `${state.variant} (${cfg ? cfg.label : ''})`;
+
+  const newKey = state.view === 'wizard' ? state.stepId : state.view;
+  const newScreen = root.querySelector('.screen');
+  if (newScreen) {
+    const desired = oldKey === newKey
+      ? (scrollStore[oldKey] || 0)
+      : (state.navBack ? (scrollStore[newKey] || 0) : 0);
+    newScreen.scrollTop = desired;
+  }
+
+  const changed = oldKey !== null && newKey !== oldKey;
+  if (changed) {
+    announceScreen();
+    focusHeading();
+  } else if (opts.focusOptionId) {
+    focusOption(opts.focusOptionId);
+  } else if (opts.focusSelector) {
+    const target = root.querySelector(opts.focusSelector);
+    if (target) target.focus({ preventScroll: true });
+  }
+  state.navBack = false;
+  lastKey = newKey;
+  updateHarnessReadout();
+}
+
+function cycleVariant(delta) {
+  const keys = Object.keys(VARIANTS).sort();
+  if (!keys.length) return;
+  const currentIndex = Math.max(0, keys.indexOf(state.variant));
+  const nextIndex = (currentIndex + delta + keys.length) % keys.length;
+  cancelPending();
+  state.variant = keys[nextIndex];
+  state.menuOpen = false;
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set('variant', state.variant);
+    history.replaceState(null, '', url);
+  } catch (error) { /* file:// contexts may block history updates */ }
+  render();
+}
+
+// ── Events ──────────────────────────────────────────────────────
+document.addEventListener('click', (event) => {
+  const switcher = event.target.closest('[data-switch]');
+  if (switcher) {
+    cycleVariant(Number(switcher.dataset.switch));
+    return;
+  }
+  const protoColour = event.target.closest('[data-proto-colour]');
+  if (protoColour) {
+    setColour(protoColour.dataset.protoColour, { keepClassificationAnswer: true });
+    return;
+  }
+  const protoFrame = event.target.closest('[data-proto-frame]');
+  if (protoFrame) {
+    state.frame = protoFrame.dataset.protoFrame === 'wide' ? 'wide' : 'phone';
+    render();
+    return;
+  }
+  const actionEl = event.target.closest('[data-action]');
+  if (actionEl) {
+    handleAction(actionEl.dataset.action, actionEl, event);
+    return;
+  }
+  if (state.menuOpen && !event.target.closest('[data-menu-root]')) {
+    state.menuOpen = false;
+    render();
+  }
+});
+
+document.addEventListener('change', (event) => {
+  if (event.target.matches('[data-proto-scenario]')) {
+    applyScenario(event.target.value);
+  } else if (event.target.matches('[data-proto-flash]')) {
+    state.flashMs = Number(event.target.value) || 220;
+    render();
+  } else if (event.target.matches('[data-proto-reduced]')) {
+    state.reducedMotion = event.target.checked;
+    render();
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    if (state.confirmOpen) {
+      state.confirmOpen = false;
+      render();
+      return;
+    }
+    if (state.menuOpen) {
+      state.menuOpen = false;
+      render();
+      return;
+    }
+  }
+  if (state.confirmOpen) return;
+
+  // RadioGroup arrow behaviour: moves focus/selection only, never advances.
+  const group = event.target && event.target.closest ? event.target.closest('[role="radiogroup"]') : null;
+  if (group && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+    const options = [...group.querySelectorAll('[role="radio"]')];
+    if (!options.length) return;
+    let index = options.findIndex(option => option === document.activeElement || option.contains(document.activeElement));
+    if (index < 0) index = 0;
+    let nextIndex;
+    if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = options.length - 1;
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % options.length;
+    else nextIndex = (index - 1 + options.length) % options.length;
+    event.preventDefault();
+    const optionId = options[nextIndex].dataset.option;
+    if (optionId) selectByArrow(optionId);
+    return;
+  }
+
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    const el = document.activeElement;
+    const tag = el && el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (el && el.isContentEditable)) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    // Do not steal arrow keys from the product UI (radio groups, headings, buttons).
+    if (el && el.closest && el.closest('#variant-root')) return;
+    event.preventDefault();
+    cycleVariant(event.key === 'ArrowRight' ? 1 : -1);
+  }
+});
+
+// ── Boot (variants defined above) ───────────────────────────────
+window.__bootWizardPrototype = function bootWizardPrototype() {
+  const params = new URLSearchParams(location.search);
+  const requested = (params.get('variant') || '').toUpperCase();
+  if (VARIANTS[requested]) state.variant = requested;
+  else state.variant = Object.keys(VARIANTS).sort()[0] || 'A';
+  if (params.get('frame') === 'wide') state.frame = 'wide';
+  if (params.get('theme') === 'dark' || params.get('theme') === 'light') state.theme = params.get('theme');
+  if (params.get('reduced') === '1') state.reducedMotion = true;
+  if (params.get('reduced') === '0') state.reducedMotion = false;
+  if (params.get('flash')) {
+    const value = Number(params.get('flash'));
+    if (Number.isFinite(value) && value >= 0 && value <= 1000) state.flashMs = value;
+  }
+  const requestedScenario = params.get('scenario');
+  if (requestedScenario && SCENARIOS.some(([key]) => key === requestedScenario)) {
+    applyScenario(requestedScenario, { renderNow: false });
+  }
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set('variant', state.variant);
+    history.replaceState(null, '', url);
+  } catch (error) { /* ignore file:// */ }
+  render();
+};
+</script>
+<script>
+  window.__bootWizardPrototype();
+</script>
+</body>
+</html>
