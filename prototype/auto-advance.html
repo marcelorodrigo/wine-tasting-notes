@@ -1,21 +1,24 @@
 <!--
   THROWAWAY PROTOTYPE for issue #212 — auto-advance on single-select option selection.
-  Question: should the wizard auto-advance after a taster picks an option on single-select screens
-  (with a short selected-state flash), omitting Next where safe, or keep explicit Skip/Next?
+  Question: should the wizard auto-advance after a taster picks an option on single-select screens,
+  and which choice + next-screen motion feels right?
 
-  Variants (floating switcher, or ?variant=A|B|C), all on the Stacked header chrome from #207:
-    A — Explicit Skip/Next baseline (#207): no auto-advance; Next/Skip always in the bottom dock.
-    B — Auto-advance on all single-select screens (including Classification) with a ~220ms flash;
-        visible Skip while an optional screen is unanswered; Classification has no Next.
-        Descriptor screens keep Next.
-    C — Hybrid: auto-advance only on optional single-select screens; Classification keeps Next
-        (disabled until answered) and descriptor screens keep Next.
+  Variants (floating switcher, or ?variant=A|B1|B2|B3|C), all on the Stacked header chrome from #207:
+    A  — Explicit Skip/Next baseline (#207): no auto-advance; Next/Skip always in the bottom dock.
+    B1 — Auto-advance all single-select; choice "pop" + next screen slides in from the right
+         (Back slides in from the left). Optional Skip while unanswered; descriptors keep Next.
+    B2 — Auto-advance all single-select; choice "bloom" + page fades out, swaps, fades in.
+         Optional Skip while unanswered; descriptors keep Next.
+    B3 — Auto-advance all single-select; choice "lift" + next screen zooms/lifts in.
+         Optional Skip while unanswered; descriptors keep Next.
+    C  — Hybrid: auto-advance only on optional single-select screens; Classification keeps Next
+         (disabled until answered) and descriptor screens keep Next.
 
   Interaction rules under test:
     - Auto-advance fires only on explicit activation (tap/click, Enter/Space, or AT click), never on
       RadioGroup arrow-key selection/focus movement. Arrow keys change selection only.
-    - Flash acknowledgment 220ms default (harness selectable), then instant step swap. Under reduced
-      motion the flash is skipped and the step changes instantly.
+    - Choice acknowledgment 220ms default (harness selectable), then the variant's screen transition.
+      Under reduced motion the choice animation and screen transition are skipped; steps change instantly.
     - Step changes move focus to the next h1 and announce section/position in a polite live region.
     - Back editing: re-activating any option (including the selected one) advances; Clear answer
       restores Skip on optional screens; Back preserves answers and scroll.
@@ -343,13 +346,78 @@
     color: var(--ink); font-size: 12px; line-height: 1.4;
   }
   .q-title:focus, .home-title:focus, .results-title:focus { outline: none; }
-  .opt.is-flashing { animation: opt-flash var(--flash-ms, 220ms) ease-out both; }
-  @keyframes opt-flash {
-    0% { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
-    45% { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 28%, transparent); background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
-    100% { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 0 transparent; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+  /* Choice animations (B1 pop, B2 bloom, B3 lift) */
+  .opt.is-choosing {
+    animation-duration: var(--flash-ms, 220ms);
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
   }
-  html[data-reduced-motion="1"] .opt.is-flashing { animation: none; }
+  .opt.choice-pop { animation-name: choice-pop; }
+  .opt.choice-bloom { animation-name: choice-bloom; }
+  .opt.choice-lift { animation-name: choice-lift; }
+  @keyframes choice-pop {
+    0% { transform: scale(1); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+    30% { transform: scale(.965); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+    65% { transform: scale(1.018); box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent); }
+    100% { transform: scale(1); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+  }
+  @keyframes choice-bloom {
+    0% { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
+    45% { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent); }
+    100% { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
+  }
+  @keyframes choice-lift {
+    0% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(-3px) scale(1.025); box-shadow: inset 0 0 0 1px var(--accent), 0 10px 22px color-mix(in srgb, var(--accent) 24%, transparent); }
+    70% { transform: translateY(-1px) scale(1.008); }
+    100% { transform: translateY(0) scale(1); box-shadow: inset 0 0 0 1px var(--accent); }
+  }
+  .opt.is-choosing .opt-dot::after { animation: dot-pop var(--flash-ms, 220ms) ease-out both; }
+  @keyframes dot-pop {
+    0% { transform: scale(0); }
+    55% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+  }
+
+  /* Screen transitions */
+  #variant-root.motion-slide-in .va-root .screen,
+  #variant-root.motion-slide-in .va-root .va-dock,
+  #variant-root.motion-slide-in .simple-top,
+  #variant-root.motion-slide-in .simple-screen {
+    animation: screen-slide-in 260ms cubic-bezier(.22, .9, .3, 1) both;
+  }
+  #variant-root.motion-slide-back .va-root .screen,
+  #variant-root.motion-slide-back .va-root .va-dock,
+  #variant-root.motion-slide-back .simple-top,
+  #variant-root.motion-slide-back .simple-screen {
+    animation: screen-slide-back 260ms cubic-bezier(.22, .9, .3, 1) both;
+  }
+  #variant-root.motion-zoom-in .va-root .screen,
+  #variant-root.motion-zoom-in .va-root .va-dock,
+  #variant-root.motion-zoom-in .simple-top,
+  #variant-root.motion-zoom-in .simple-screen {
+    animation: screen-zoom-in 260ms cubic-bezier(.22, .9, .3, 1) both;
+  }
+  @keyframes screen-slide-in {
+    from { opacity: 0; transform: translateX(64px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes screen-slide-back {
+    from { opacity: 0; transform: translateX(-64px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes screen-zoom-in {
+    from { opacity: 0; transform: translateY(14px) scale(.94); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  #variant-root.motion-fade-out { animation: page-fade-out 150ms ease-in both; }
+  #variant-root.motion-fade-in { animation: page-fade-in 200ms ease-out both; }
+  @keyframes page-fade-out { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes page-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  html[data-reduced-motion="1"] .opt.is-choosing,
+  html[data-reduced-motion="1"] #variant-root {
+    animation: none !important;
+  }
 
   /* ── Floating prototype switcher ───────────────────────────── */
   .proto-switcher {
@@ -647,7 +715,7 @@ const prefersReducedMotion = typeof window.matchMedia === 'function'
   && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const state = {
-  variant: 'A',
+  variant: 'B1',
   theme: 'light',
   frame: 'phone',
   view: 'wizard',
@@ -666,13 +734,21 @@ const state = {
   lastInput: '—',
   lastAnnouncement: '—',
   navBack: false,
+  transitioning: false,
+  motionTimer: null,
 };
 
 const VARIANTS = {
-  A: { label: 'Explicit Skip/Next', auto: 'none' },
-  B: { label: 'Auto-advance all', auto: 'all' },
-  C: { label: 'Auto-advance optional', auto: 'optional' },
+  A: { label: 'Explicit Skip/Next', auto: 'none', choice: null, motion: null },
+  B1: { label: 'Slide from right', auto: 'all', choice: 'pop', motion: 'slide' },
+  B2: { label: 'Page fade', auto: 'all', choice: 'bloom', motion: 'fade' },
+  B3: { label: 'Zoom lift', auto: 'all', choice: 'lift', motion: 'zoom' },
+  C: { label: 'Auto-advance optional', auto: 'optional', choice: null, motion: null },
 };
+
+const FADE_OUT_MS = 150;
+const FADE_IN_MS = 210; // CSS fade-in is 200ms
+const SCREEN_MOTION_MS = 280; // CSS slide/zoom is 260ms
 
 function isDescriptor(step) { return step.kind === 'descriptor'; }
 
@@ -686,6 +762,18 @@ function isAutoStep(step) {
 function cancelPending() {
   if (state.pending && state.pending.timer) clearTimeout(state.pending.timer);
   state.pending = null;
+}
+
+function cancelTransition() {
+  if (state.motionTimer) {
+    clearTimeout(state.motionTimer);
+    state.motionTimer = null;
+  }
+  state.transitioning = false;
+  const root = document.getElementById('variant-root');
+  if (root) {
+    root.classList.remove('motion-fade-out', 'motion-fade-in', 'motion-slide-in', 'motion-slide-back', 'motion-zoom-in');
+  }
 }
 
 function isAnswered(step) {
@@ -794,6 +882,7 @@ function questionHtml() {
     const flashing = !state.reducedMotion && state.pending && state.pending.stepId === step.id
       ? state.pending.optionId
       : null;
+    const choiceAnim = VARIANTS[state.variant].choice;
     const tabStop = step.options.some(opt => opt.id === selected)
       ? selected
       : (step.options[0] && step.options[0].id);
@@ -802,7 +891,8 @@ function questionHtml() {
       const marker = opt.swatch
         ? `<span class="opt-swatch" style="background:${opt.swatch}" aria-hidden="true"></span>`
         : `<span class="opt-dot" aria-hidden="true"></span>`;
-      return `<button type="button" role="radio" aria-checked="${sel}" tabindex="${opt.id === tabStop ? '0' : '-1'}" class="opt${sel ? ' is-selected' : ''}${flashing === opt.id ? ' is-flashing' : ''}" data-action="select-option" data-option="${escapeHtml(opt.id)}">` +
+      const choosing = flashing === opt.id && choiceAnim;
+      return `<button type="button" role="radio" aria-checked="${sel}" tabindex="${opt.id === tabStop ? '0' : '-1'}" class="opt${sel ? ' is-selected' : ''}${choosing ? ` is-choosing choice-${choiceAnim}` : ''}" data-action="select-option" data-option="${escapeHtml(opt.id)}">` +
         marker +
         `<span class="opt-copy"><span class="opt-label">${escapeHtml(opt.label)}</span>` +
         (opt.cue ? `<span class="opt-cue">${escapeHtml(opt.cue)}</span>` : '') +
@@ -957,6 +1047,7 @@ function renderSimple(view) {
 // ── State transitions ───────────────────────────────────────────
 function applyScenario(key, { renderNow = true } = {}) {
   cancelPending();
+  cancelTransition();
   state.scenario = key;
   state.menuOpen = false;
   state.confirmOpen = false;
@@ -1011,6 +1102,7 @@ function pruneForColour(colour) {
 }
 
 function setColour(colour, { keepClassificationAnswer = false } = {}) {
+  cancelTransition();
   const oldStepId = state.stepId;
   state.colour = colour;
   if (state.answers['classification.colour'] || (state.view === 'wizard' && oldStepId === 'classification.colour' && keepClassificationAnswer)) {
@@ -1102,7 +1194,8 @@ function selectOption(optionId, source) {
     return;
   }
   const delay = state.flashMs;
-  state.lastInput = `${source} → flash ${delay}ms → auto-advance`;
+  const cfg = VARIANTS[state.variant];
+  state.lastInput = `${source} → choice ${delay}ms (${cfg.choice}) → ${cfg.motion} screen`;
   const timer = setTimeout(() => {
     if (!state.pending || state.pending.timer !== timer) return;
     state.pending = null;
@@ -1150,6 +1243,7 @@ function confirmStartOver() {
 }
 
 function handleAction(action, el, event) {
+  if (state.transitioning) return;
   if (action === 'toggle-menu') {
     state.menuOpen = !state.menuOpen;
     render();
@@ -1236,7 +1330,7 @@ const SCENARIOS = [
 
 function autoRuleText(cfg) {
   if (cfg.auto === 'none') return 'Explicit Skip/Next (baseline)';
-  if (cfg.auto === 'all') return 'Auto: all single-select · Skip if optional unanswered';
+  if (cfg.auto === 'all') return `Auto all single-select · choice ${cfg.choice} · screen ${cfg.motion}`;
   return 'Auto: optional single-select only · Next on Classification';
 }
 
@@ -1273,8 +1367,8 @@ function renderProtoBar() {
     </div>
     <div class="proto-row">
       <span class="proto-label">Motion</span>
-      <label class="proto-check">Flash
-        <select class="proto-select" data-proto-flash aria-label="Flash duration">${flashOptions}</select>
+      <label class="proto-check">Choice
+        <select class="proto-select" data-proto-flash aria-label="Choice animation duration">${flashOptions}</select>
       </label>
       <label class="proto-check">
         <input type="checkbox" data-proto-reduced ${state.reducedMotion ? 'checked' : ''}> Reduced motion
@@ -1364,36 +1458,79 @@ function render(opts = {}) {
   const oldKey = lastKey;
   if (prevScreen && oldKey) scrollStore[oldKey] = prevScreen.scrollTop;
 
+  const newKey = state.view === 'wizard' ? progress().currentStep.id : state.view;
+  const goingBack = state.navBack;
   const html = state.view === 'wizard' ? stackedHtml() : renderSimple(state.view);
-  root.innerHTML = html;
-  renderProtoBar();
-  renderModal();
-
   const cfg = VARIANTS[state.variant];
-  document.getElementById('variant-label').textContent = `${state.variant} (${cfg ? cfg.label : ''})`;
-
-  const newKey = state.view === 'wizard' ? state.stepId : state.view;
-  const newScreen = root.querySelector('.screen');
-  if (newScreen) {
-    const desired = oldKey === newKey
-      ? (scrollStore[oldKey] || 0)
-      : (state.navBack ? (scrollStore[newKey] || 0) : 0);
-    newScreen.scrollTop = desired;
-  }
-
   const changed = oldKey !== null && newKey !== oldKey;
-  if (changed) {
-    announceScreen();
-    focusHeading();
-  } else if (opts.focusOptionId) {
-    focusOption(opts.focusOptionId);
-  } else if (opts.focusSelector) {
-    const target = root.querySelector(opts.focusSelector);
-    if (target) target.focus({ preventScroll: true });
+  const motion = cfg.motion;
+  const animate = changed && Boolean(motion) && !state.reducedMotion;
+
+  function commitSwap(motionClass) {
+    root.innerHTML = html;
+    renderProtoBar();
+    renderModal();
+
+    document.getElementById('variant-label').textContent = `${state.variant} (${cfg ? cfg.label : ''})`;
+
+    const newScreen = root.querySelector('.screen');
+    if (newScreen) {
+      const desired = oldKey === newKey
+        ? (scrollStore[oldKey] || 0)
+        : (goingBack ? (scrollStore[newKey] || 0) : 0);
+      newScreen.scrollTop = desired;
+    }
+
+    root.classList.remove('motion-fade-out', 'motion-fade-in', 'motion-slide-in', 'motion-slide-back', 'motion-zoom-in');
+    if (motionClass) root.classList.add(motionClass);
+
+    if (changed) {
+      announceScreen();
+      focusHeading();
+    } else if (opts.focusOptionId) {
+      focusOption(opts.focusOptionId);
+    } else if (opts.focusSelector) {
+      const target = root.querySelector(opts.focusSelector);
+      if (target) target.focus({ preventScroll: true });
+    }
+    state.navBack = false;
+    lastKey = newKey;
+    updateHarnessReadout();
   }
-  state.navBack = false;
-  lastKey = newKey;
-  updateHarnessReadout();
+
+  if (animate && motion === 'fade') {
+    state.transitioning = true;
+    root.classList.remove('motion-fade-in', 'motion-slide-in', 'motion-slide-back', 'motion-zoom-in');
+    root.classList.add('motion-fade-out');
+    updateHarnessReadout();
+    state.motionTimer = setTimeout(() => {
+      state.motionTimer = null;
+      root.classList.remove('motion-fade-out');
+      commitSwap('motion-fade-in');
+      state.motionTimer = setTimeout(() => {
+        state.motionTimer = null;
+        root.classList.remove('motion-fade-in');
+        state.transitioning = false;
+      }, FADE_IN_MS);
+    }, FADE_OUT_MS);
+    return;
+  }
+
+  if (animate) {
+    state.transitioning = true;
+    const motionClass = motion === 'slide'
+      ? (goingBack ? 'motion-slide-back' : 'motion-slide-in')
+      : 'motion-zoom-in';
+    commitSwap(motionClass);
+    state.motionTimer = setTimeout(() => {
+      state.motionTimer = null;
+      root.classList.remove(motionClass);
+      state.transitioning = false;
+    }, SCREEN_MOTION_MS);
+    return;
+  }
+
+  commitSwap(null);
 }
 
 function cycleVariant(delta) {
@@ -1402,6 +1539,7 @@ function cycleVariant(delta) {
   const currentIndex = Math.max(0, keys.indexOf(state.variant));
   const nextIndex = (currentIndex + delta + keys.length) % keys.length;
   cancelPending();
+  cancelTransition();
   state.variant = keys[nextIndex];
   state.menuOpen = false;
   try {
@@ -1421,11 +1559,13 @@ document.addEventListener('click', (event) => {
   }
   const protoColour = event.target.closest('[data-proto-colour]');
   if (protoColour) {
+    cancelTransition();
     setColour(protoColour.dataset.protoColour, { keepClassificationAnswer: true });
     return;
   }
   const protoFrame = event.target.closest('[data-proto-frame]');
   if (protoFrame) {
+    cancelTransition();
     state.frame = protoFrame.dataset.protoFrame === 'wide' ? 'wide' : 'phone';
     render();
     return;
@@ -1445,9 +1585,11 @@ document.addEventListener('change', (event) => {
   if (event.target.matches('[data-proto-scenario]')) {
     applyScenario(event.target.value);
   } else if (event.target.matches('[data-proto-flash]')) {
+    cancelTransition();
     state.flashMs = Number(event.target.value) || 220;
     render();
   } else if (event.target.matches('[data-proto-reduced]')) {
+    cancelTransition();
     state.reducedMotion = event.target.checked;
     render();
   }
@@ -1501,9 +1643,10 @@ document.addEventListener('keydown', (event) => {
 // ── Boot (variants defined above) ───────────────────────────────
 window.__bootWizardPrototype = function bootWizardPrototype() {
   const params = new URLSearchParams(location.search);
-  const requested = (params.get('variant') || '').toUpperCase();
+  let requested = (params.get('variant') || '').toUpperCase();
+  if (requested === 'B') requested = 'B1';
   if (VARIANTS[requested]) state.variant = requested;
-  else state.variant = Object.keys(VARIANTS).sort()[0] || 'A';
+  else state.variant = 'B1';
   if (params.get('frame') === 'wide') state.frame = 'wide';
   if (params.get('theme') === 'dark' || params.get('theme') === 'light') state.theme = params.get('theme');
   if (params.get('reduced') === '1') state.reducedMotion = true;
