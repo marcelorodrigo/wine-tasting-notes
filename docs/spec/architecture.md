@@ -23,7 +23,7 @@ Verified baseline versions from research #203 (use these for the foundation buil
 | `@playwright/test`, `@axe-core/playwright` | Playwright verified 1.66.0 | Browser end-to-end and accessibility checks |
 | `eslint`, `eslint-plugin-vue`, `typescript-eslint`, `eslint-config-prettier`, `prettier` | current | Lint and formatting |
 
-Use Node 22 LTS or newer and npm with a committed `package-lock.json`. Do not loosen a release-age policy to install a blocked ui-sdk version; stop and ask the owner.
+Use Node 26 pinned in `.nvmrc` and pnpm 12 with a committed `pnpm-lock.yaml` and a `packageManager` field in `package.json` pinning pnpm. Do not loosen a release-age policy to install a blocked ui-sdk version; stop and ask the owner.
 
 Explicitly out of scope for v1 architecture: PWA, service worker, offline cache, installability manifest, analytics or telemetry, accounts or auth, backend or database, cloud sync, saved-notes library, shareable URL links, URL-encoded session state, AI/LLM calls, wine identity metadata, additional locales, and a profile selector. The only persisted browser value is the theme preference in `localStorage` under `wtn-theme`; the Tasting session stays in memory.
 
@@ -33,6 +33,9 @@ Explicitly out of scope for v1 architecture: PWA, service worker, offline cache,
 /
 ├── AGENTS.md
 ├── GLOSSARY.md
+├── .nvmrc                    Node 26
+├── package.json              scripts and pinned packageManager (pnpm)
+├── pnpm-lock.yaml            committed lockfile
 ├── docs/ (spec/, adr/, agents/)
 ├── e2e/                      Playwright specs
 ├── scripts/check-bundle-size.mjs
@@ -221,7 +224,7 @@ Localize ui-sdk defaults at usage sites: pass localized `aria-label` to `ToastRe
 
 Setup steps for the foundation implementation ticket:
 
-1. Install the two packages pinned in lockstep: `npm install --save-exact @ui-sdk/vue@0.1.0-beta.25 @ui-sdk/core@0.1.0-beta.25`. Install Vue, router, i18n, Tailwind, Vite plugins, TypeScript, and testing tools alongside them.
+1. Install the two packages pinned in lockstep: `pnpm add --save-exact @ui-sdk/vue@0.1.0-beta.25 @ui-sdk/core@0.1.0-beta.25`. Install Vue, router, i18n, Tailwind, Vite plugins, TypeScript, and testing tools alongside them.
 2. `vite.config.ts` uses only `vue()` and `tailwindcss()` plugins (plus `@/` alias and optional `base`). ui-sdk needs no Vite plugin, provider, auto-import, or portal root.
 3. `src/style.css` starts with the locked three-line import order from `docs/spec/design-system.md`. `main.ts` imports `style.css` once.
 4. Import components from per-component entries (`@ui-sdk/vue/radio`, `@ui-sdk/vue/button`, `@ui-sdk/vue/preferences`, and so on), never from the package root.
@@ -231,7 +234,7 @@ Setup steps for the foundation implementation ticket:
    Before using ui-sdk, follow the ui-sdk skill if it's installed, and read node_modules/@ui-sdk/vue/docs/llms.txt. To build a new component, search node_modules/@ui-sdk/vue/docs/core.md by heading and read rendering.md next to it.
    ```
 
-6. Install the ui-sdk skill during the foundation ticket with `npx skills@latest add vercel-labs/ui --skill ui-sdk --agent pi -y` (official command: `npx skills@latest add vercel-labs/ui --skill ui-sdk`). Commit `.agents/skills/ui-sdk/` and `skills-lock.json`; the lockfile pins the source commit. The installed skill matches `node_modules/@ui-sdk/core/skills/ui-sdk/`. The CLI showed a Snyk medium-risk advisory link during research; review it before committing the skill files. If the owner declines those artifacts, point agents at the bundled copy at `node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md` instead; the app does not depend on the skill at runtime.
+6. Install the ui-sdk skill during the foundation ticket with `pnpm dlx skills@latest add vercel-labs/ui --skill ui-sdk --agent pi -y` (official command run through pnpm: `pnpm dlx skills@latest add vercel-labs/ui --skill ui-sdk`). Commit `.agents/skills/ui-sdk/` and `skills-lock.json`; the lockfile pins the source commit. The installed skill matches `node_modules/@ui-sdk/core/skills/ui-sdk/`. The CLI showed a Snyk medium-risk advisory link during research; review it before committing the skill files. If the owner declines those artifacts, point agents at the bundled copy at `node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md` instead; the app does not depend on the skill at runtime.
 
 Component choices and fallbacks:
 
@@ -274,7 +277,7 @@ Test commands and configs:
 
 - `vitest.config.ts` uses `defineConfig` from `vitest/config`, merges the Vite config, sets `environment: 'jsdom'`, `setupFiles: ['tests/setup.ts']`, includes `tests/unit/**/*.spec.ts` and `tests/component/**/*.spec.ts`, resolves `@`, and excludes `e2e`.
 - `playwright.config.ts` sets `testDir: './e2e'`, `baseURL: 'http://localhost:4173'`, `webServer` running `vite preview --port 4173` (CI builds first), retries 0 locally and 1 in CI, and the mobile and desktop projects above.
-- `npm run test` runs Vitest once; `npm run test:e2e` runs Playwright; `npm run typecheck` runs `vue-tsc --noEmit`.
+- `pnpm test` runs Vitest once; `pnpm test:e2e` runs Playwright; `pnpm typecheck` runs `vue-tsc --noEmit`; all package scripts run through pnpm.
 
 ## Lint, formatting, and TypeScript conventions
 
@@ -288,11 +291,11 @@ Test commands and configs:
 
 Add `.github/workflows/ci.yml` on push and pull request with one Ubuntu job:
 
-1. `actions/checkout`, `actions/setup-node` with Node 22 and npm cache.
-2. `npm ci`.
-3. `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run test`.
-4. `npm run build`, then `node scripts/check-bundle-size.mjs` against the gzip budgets in the next section.
-5. `npx playwright install --with-deps chromium`, then `npm run test:e2e` against the built `dist/`.
+1. `actions/checkout`, `pnpm/action-setup` (reads the pinned `packageManager`), `actions/setup-node` with `node-version-file: .nvmrc` and pnpm cache.
+2. `pnpm install --frozen-lockfile`.
+3. `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`.
+4. `pnpm build`, then `node scripts/check-bundle-size.mjs` against the gzip budgets in the next section.
+5. `pnpm exec playwright install --with-deps chromium`, then `pnpm test:e2e` against the built `dist/`.
 
 The app deploys as static files in `dist/` to any HTTPS static host. Hash routing needs no rewrite or fallback rule. Set Vite `base` from a build-time `VITE_BASE_PATH` when hosting under a subpath. Serve `index.html` with no-cache and hashed assets under `assets/` with immutable caching; fonts and icons are bundled from the same origin. HTTPS is required for Clipboard and Web Share APIs. There is no server runtime, secret, or runtime environment variable; v1 adds no deploy workflow and assumes the owner or host publishes the CI build artifact.
 
