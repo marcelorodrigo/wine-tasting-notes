@@ -106,7 +106,7 @@ const options = computed<OptionCardItem[]>(() => {
     }))
   }
   const field = currentField.value
-  if (!field || field.kind !== "single") return []
+  if (field?.kind !== "single") return []
   const colour = store.state.session.classification.colour
   return getVisibleOptions(field, colour).map((option) => {
     const item: OptionCardItem = {
