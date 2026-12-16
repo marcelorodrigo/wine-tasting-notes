@@ -57,5 +57,7 @@ export default {
   },
   results: {
     heading: "Tasting note",
+    classificationOnly:
+      "Only the classification is set. Edit answers to add more detail.",
   },
 }
