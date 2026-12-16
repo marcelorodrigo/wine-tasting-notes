@@ -9,9 +9,8 @@ import { colorScheme } from "@/theme"
 const { t } = useI18n()
 const scheme = usePreference(colorScheme)
 const nonce =
-  document
-    .querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')
-    ?.getAttribute("nonce") ?? undefined
+  document.querySelector<HTMLMetaElement>('meta[property="csp-nonce"]')
+    ?.nonce || undefined
 
 watchEffect(() => {
   document.documentElement.classList.toggle(
