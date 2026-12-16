@@ -176,87 +176,90 @@ function onKeydown(cluster: ClusterDefinition, event: KeyboardEvent) {
 
 <template>
   <div class="flex flex-col items-center">
-    <svg
-      viewBox="0 0 360 360"
-      class="wheel mx-auto w-full min-w-[260px] max-w-[352px]"
-      role="group"
-      :aria-label="sectionLabel"
-      data-wheel
-    >
-      <path
-        v-for="category in layout.categories"
-        :key="category.category.id"
-        class="cat-ring"
-        :style="{ '--c': category.color }"
-        :d="category.path"
-      />
-      <text
-        v-for="category in layout.categories"
-        :key="`label-${category.category.id}`"
-        class="cat-label"
-        :transform="category.transform"
-        text-anchor="middle"
-        dominant-baseline="central"
+    <fieldset class="m-0 w-full min-w-0 border-0 p-0">
+      <legend class="sr-only">{{ sectionLabel }}</legend>
+      <svg
+        viewBox="0 0 360 360"
+        class="wheel mx-auto w-full min-w-[260px] max-w-[352px]"
+        data-wheel
       >
-        {{ category.label }}
-      </text>
-      <g
-        v-for="wedge in layout.wedges"
-        :key="wedge.cluster.id"
-        class="wedge-group"
-        :class="{
-          'has-picks': wedge.pickedCount > 0,
-          'is-active': activeId === wedge.cluster.id,
-        }"
-        role="button"
-        tabindex="0"
-        :aria-label="wedge.label"
-        aria-haspopup="dialog"
-        :aria-expanded="
-          props.activeClusterId === wedge.cluster.id ? 'true' : 'false'
-        "
-        :data-cluster-id="wedge.cluster.id"
-        :style="{ '--c': clusterColor(wedge.cluster.id) }"
-        @click="activate(wedge.cluster, $event)"
-        @keydown.enter="onKeydown(wedge.cluster, $event)"
-        @keydown.space="onKeydown(wedge.cluster, $event)"
-        @pointerenter="hoveredId = wedge.cluster.id"
-        @pointerleave="
-          hoveredId === wedge.cluster.id ? (hoveredId = null) : undefined
-        "
-        @focus="focusedId = wedge.cluster.id"
-        @blur="focusedId === wedge.cluster.id ? (focusedId = null) : undefined"
-      >
-        <path class="wedge" :d="wedge.path" />
+        <path
+          v-for="category in layout.categories"
+          :key="category.category.id"
+          class="cat-ring"
+          :style="{ '--c': category.color }"
+          :d="category.path"
+        />
         <text
-          class="wedge-label"
-          :transform="wedge.transform"
+          v-for="category in layout.categories"
+          :key="`label-${category.category.id}`"
+          class="cat-label"
+          :transform="category.transform"
           text-anchor="middle"
           dominant-baseline="central"
         >
-          {{ wedge.label }}
+          {{ category.label }}
         </text>
-      </g>
-      <circle :cx="CX" :cy="CY" :r="R_HUB" class="wheel-hub" />
-      <text
-        :x="CX"
-        :y="CY - 7"
-        class="hub-eyebrow"
-        text-anchor="middle"
-        dominant-baseline="central"
-      >
-        {{ sectionLabel }}
-      </text>
-      <text
-        :x="CX"
-        :y="CY + 9"
-        class="hub-count"
-        text-anchor="middle"
-        dominant-baseline="central"
-      >
-        {{ t("wizard.picker.hubCount", { count: picks.size }) }}
-      </text>
-    </svg>
+        <g
+          v-for="wedge in layout.wedges"
+          :key="wedge.cluster.id"
+          class="wedge-group"
+          :class="{
+            'has-picks': wedge.pickedCount > 0,
+            'is-active': activeId === wedge.cluster.id,
+          }"
+          role="button"
+          tabindex="0"
+          :aria-label="wedge.label"
+          aria-haspopup="dialog"
+          :aria-expanded="
+            props.activeClusterId === wedge.cluster.id ? 'true' : 'false'
+          "
+          :data-cluster-id="wedge.cluster.id"
+          :style="{ '--c': clusterColor(wedge.cluster.id) }"
+          @click="activate(wedge.cluster, $event)"
+          @keydown.enter="onKeydown(wedge.cluster, $event)"
+          @keydown.space="onKeydown(wedge.cluster, $event)"
+          @pointerenter="hoveredId = wedge.cluster.id"
+          @pointerleave="
+            hoveredId === wedge.cluster.id ? (hoveredId = null) : undefined
+          "
+          @focus="focusedId = wedge.cluster.id"
+          @blur="
+            focusedId === wedge.cluster.id ? (focusedId = null) : undefined
+          "
+        >
+          <path class="wedge" :d="wedge.path" />
+          <text
+            class="wedge-label"
+            :transform="wedge.transform"
+            text-anchor="middle"
+            dominant-baseline="central"
+          >
+            {{ wedge.label }}
+          </text>
+        </g>
+        <circle :cx="CX" :cy="CY" :r="R_HUB" class="wheel-hub" />
+        <text
+          :x="CX"
+          :y="CY - 7"
+          class="hub-eyebrow"
+          text-anchor="middle"
+          dominant-baseline="central"
+        >
+          {{ sectionLabel }}
+        </text>
+        <text
+          :x="CX"
+          :y="CY + 9"
+          class="hub-count"
+          text-anchor="middle"
+          dominant-baseline="central"
+        >
+          {{ t("wizard.picker.hubCount", { count: picks.size }) }}
+        </text>
+      </svg>
+    </fieldset>
     <ul
       v-if="suggestedTags.length > 0"
       class="mt-2 flex flex-wrap justify-center gap-2"
