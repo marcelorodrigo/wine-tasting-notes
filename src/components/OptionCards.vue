@@ -3,6 +3,7 @@ export interface OptionCardItem {
   id: string
   label: string
   cue?: string
+  swatch?: string
 }
 </script>
 
@@ -63,6 +64,13 @@ function onKeydown(optionId: string, event: KeyboardEvent) {
             poppingOptionId === option.id && state.checked ? 'choice-pop' : '',
           ]"
         >
+          <span
+            v-if="option.swatch"
+            data-swatch
+            aria-hidden="true"
+            class="mt-px size-[18px] shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.14)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)]"
+            :style="{ backgroundColor: option.swatch }"
+          />
           <span class="flex min-w-0 flex-col gap-0.5">
             <span class="text-body leading-[1.3] font-semibold">
               {{ option.label }}
