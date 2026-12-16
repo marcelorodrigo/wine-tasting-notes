@@ -36,9 +36,7 @@ describe("field and option visibility", () => {
     expect(isFieldVisible("palate.tannin", "rose")).toBe(false)
     expect(isFieldVisible("palate.tannin", "red")).toBe(true)
     expect(isFieldVisible("palate.tannin", null)).toBe(false)
-    expect(isFieldVisible("palate.tannin", null)).toBe(false)
     expect(isFieldVisible("appearance.clarity", null)).toBe(true)
-    expect(isFieldVisible("palate.tannin", "red")).toBe(true)
     expect(isFieldVisible("appearance.clarity", "white")).toBe(true)
 
     expect(getVisibleFields("white")).toHaveLength(14)

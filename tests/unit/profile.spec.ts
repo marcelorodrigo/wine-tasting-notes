@@ -26,12 +26,11 @@ function makeSession(
   style: WineStyleId,
   colour: WineColourId,
   answers: Partial<Record<FieldId, FieldAnswer>> = {},
-  sameAsNoseUsed = false,
 ): TastingSession {
   return {
     classification: { style, colour },
     answers,
-    sameAsNoseUsed,
+    sameAsNoseUsed: false,
   }
 }
 
