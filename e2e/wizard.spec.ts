@@ -396,6 +396,7 @@ test.describe("Wizard single-select fields", () => {
     await page.getByRole("button", { name: "Clear answer" }).click()
     await expect(page.getByRole("radio", { checked: true })).toHaveCount(0)
     await expect(page.getByRole("button", { name: "Skip" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Skip" })).toBeFocused()
     await expect(
       page.getByRole("button", { name: "Clear answer" }),
     ).toHaveCount(0)
@@ -451,7 +452,6 @@ test.describe("Wizard single-select fields", () => {
   test("restores a scrolled Appearance colour screen on Back", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 300 })
     await startTasting(page)
     await optionCard(page, "Still").click()
     await optionCard(page, "Red").click()
@@ -459,6 +459,9 @@ test.describe("Wizard single-select fields", () => {
     await page.getByRole("button", { name: "Skip" }).click()
     await page.getByRole("button", { name: "Skip" }).click()
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Colour")
+    await page.addStyleTag({
+      content: ".screen-transition { padding-bottom: 1200px; }",
+    })
 
     const main = page.locator("main")
     const ruby = optionCard(page, "ruby")

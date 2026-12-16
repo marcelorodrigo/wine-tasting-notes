@@ -37,6 +37,7 @@ const store = useTastingStore()
 const { t, te } = useI18n()
 const scrollContainer = ref<HTMLElement | null>(null)
 const headingRef = ref<HTMLElement | null>(null)
+const skipButtonRef = ref<{ $el?: Element } | null>(null)
 const navigation = useWizardNavigation(scrollContainer)
 const progressModel = store.progressModel
 
@@ -227,11 +228,13 @@ function handleSkip() {
   void navigation.next()
 }
 
-function handleClearAnswer() {
+async function handleClearAnswer() {
   const fieldId = currentSingleFieldId.value
   if (!fieldId) return
   clearPending()
   store.clearAnswer(fieldId)
+  await nextTick()
+  ;(skipButtonRef.value?.$el as HTMLElement | undefined)?.focus()
 }
 
 function handleBack() {
@@ -387,6 +390,7 @@ onBeforeUnmount(() => {
       </Button>
       <Button
         v-else-if="isSingleSelectFieldStep && selectedOptionId === null"
+        ref="skipButtonRef"
         class="h-auto min-h-12 w-full rounded-card border border-input bg-surface ps-4 pe-4 text-body font-semibold text-foreground hover:border-muted-foreground hover:bg-surface"
         @click="handleSkip"
       >

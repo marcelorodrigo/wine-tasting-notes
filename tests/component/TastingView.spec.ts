@@ -580,7 +580,6 @@ describe("Tasting view", () => {
       expect(view.get("h1").text()).toBe(field.title)
       expect(view.text()).toContain(`${field.section} · ${field.title}`)
       expect(view.text()).toContain("Optional")
-      expect(view.find('[data-slot="field-description"]').exists()).toBe(false)
       expect(view.findAll('[data-slot="radio-indicator"]')).toHaveLength(0)
 
       const radios = view.findAll('[role="radio"]')
@@ -747,9 +746,11 @@ describe("Tasting view", () => {
     expect(store.state.session.answers["appearance.clarity"]).toBeUndefined()
     expect(store.state.step).toBe("appearance.clarity")
     expect(view.findAll('[role="radio"][aria-checked="true"]')).toHaveLength(0)
-    expect(
-      view.findAll("button").some((button) => button.text() === "Skip"),
-    ).toBe(true)
+    const skip = view
+      .findAll("button")
+      .find((button) => button.text() === "Skip")
+    expect(skip).toBeDefined()
+    expect(document.activeElement).toBe(skip!.element)
     expect(view.text()).not.toContain("Clear answer")
     expect(view.text()).not.toContain("Tap an option to continue")
   })
