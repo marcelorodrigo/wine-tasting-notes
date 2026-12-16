@@ -26,7 +26,7 @@ function legacyCopy(text: string): void {
 
   let copied = false
   try {
-    copied = document.execCommand("copy")
+    copied = document.execCommand("copy") // NOSONAR: legacy fallback required without Clipboard API
   } catch {
     // Keep copied as false when execCommand throws.
   } finally {
