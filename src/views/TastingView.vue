@@ -153,6 +153,7 @@ function applySelection(optionId: string) {
 
 function handleUpdateSelection(optionId: string) {
   if (optionId === selectedOptionId.value) return
+  clearPending()
   applySelection(optionId)
 }
 
@@ -189,9 +190,19 @@ function handleBack() {
   void navigation.back()
 }
 
+let restartPromise: Promise<void> | null = null
+
 function handleStartOver() {
   clearPending()
-  void navigation.restart()
+  restartPromise = navigation.restart()
+}
+
+async function handleStartOverClosed() {
+  if (!restartPromise) return
+  const pending = restartPromise
+  restartPromise = null
+  await pending
+  await announceAndFocus()
 }
 
 function headingProps(props: Record<string, unknown>) {
@@ -237,6 +248,7 @@ onBeforeUnmount(() => {
       :progress="progressModel"
       @back="handleBack"
       @start-over="handleStartOver"
+      @start-over-closed="handleStartOverClosed"
     />
     <p
       class="sr-only"
@@ -249,7 +261,7 @@ onBeforeUnmount(() => {
     </p>
     <main
       ref="scrollContainer"
-      class="min-h-0 flex-1 overflow-y-auto ps-4 pe-4 pt-2 pb-4 sm:ps-6 sm:pe-6"
+      class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto ps-4 pe-4 pt-2 pb-4 sm:ps-6 sm:pe-6"
     >
       <div
         :key="store.state.step"

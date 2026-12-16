@@ -302,6 +302,33 @@ describe("Tasting view", () => {
     expect(store.state.step).toBe("appearance.clarity")
   })
 
+  it("cancels the pending pop advance when selection changes during the pop", async () => {
+    vi.useFakeTimers()
+    seedRedAnswers()
+    store.state.step = "classification.colour"
+    const view = mountTasting()
+    await flushPromises()
+
+    await option(view, "Red").trigger("click")
+    await flushPromises()
+    expect(view.find(".choice-pop").exists()).toBe(true)
+
+    const red = option(view, "Red")
+    ;(red.element as HTMLElement).focus()
+    await red.trigger("keydown", { key: "ArrowUp" })
+    await flushPromises()
+
+    expect(store.state.session.classification.colour).toBe("rose")
+    expect(store.state.pruneNotice).not.toBeNull()
+
+    vi.advanceTimersByTime(450)
+    await flushPromises()
+
+    expect(store.state.step).toBe("classification.colour")
+    expect(view.get('main [role="status"]').text()).toContain("Cleared answers")
+    expect(view.text()).toContain("Next")
+  })
+
   it("keeps the prune notice after the pop and continues with Next", async () => {
     vi.useFakeTimers()
     seedRedAnswers()
@@ -405,6 +432,9 @@ describe("Tasting view", () => {
     expect(view.findAll('[role="radio"][aria-checked="true"]')).toHaveLength(0)
     expect(view.find('[role="alertdialog"]').exists()).toBe(false)
     expect(router.currentRoute.value.name).toBe("tasting")
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(view.get("h1").element),
+    )
   })
 
   it("returns Home with an empty session from Wine style Back", async () => {

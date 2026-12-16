@@ -8,7 +8,7 @@ import type { ProgressModel } from "@/domain/progress"
 
 defineProps<{ progress: ProgressModel }>()
 
-const emit = defineEmits<{ back: []; startOver: [] }>()
+const emit = defineEmits<{ back: []; startOver: []; startOverClosed: [] }>()
 const { t } = useI18n()
 </script>
 
@@ -37,7 +37,10 @@ const { t } = useI18n()
         </svg>
       </Button>
       <div class="flex-1" aria-hidden="true" />
-      <StartOverDialog @confirm="emit('startOver')" />
+      <StartOverDialog
+        @confirm="emit('startOver')"
+        @closed="emit('startOverClosed')"
+      />
       <ThemeToggle />
     </div>
     <div class="ps-4 pe-4 pb-1.5">

@@ -11,15 +11,18 @@ import {
 import { ref } from "vue"
 import { useI18n } from "vue-i18n"
 
-const emit = defineEmits<{ confirm: [] }>()
+const emit = defineEmits<{ confirm: []; closed: [] }>()
 const { t } = useI18n()
 const open = ref(false)
 
 function onChange(nextOpen: boolean, details: { returnValue?: string }) {
-  open.value = nextOpen
   if (!nextOpen && details.returnValue === "confirm") {
     emit("confirm")
   }
+}
+
+function onOpenChangeComplete(nextOpen: boolean) {
+  if (!nextOpen) emit("closed")
 }
 
 function onBackdropPointerDown(event: { button: number }) {
@@ -33,6 +36,7 @@ function onBackdropPointerDown(event: { button: number }) {
     v-model:open="open"
     :pending-announcement="t('common.pending.loading')"
     @open-change="onChange"
+    @open-change-complete="onOpenChangeComplete"
   >
     <AlertDialogTrigger
       class="h-auto min-h-11 rounded-control border-0 bg-transparent ps-2 pe-2 text-body font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground"

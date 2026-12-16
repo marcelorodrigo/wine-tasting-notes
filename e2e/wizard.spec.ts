@@ -233,6 +233,7 @@ test.describe("Wizard classification", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine style",
     )
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
     await expect(page.getByRole("radio", { checked: true })).toHaveCount(0)
     await expect(page).toHaveURL(/#\/tasting$/)
   })
