@@ -838,6 +838,11 @@ describe("Tasting view", () => {
       fieldId: "nose.condition",
       optionId: "unclean",
     })
+
+    vi.useRealTimers()
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.name).toBe("results"),
+    )
   })
 
   it("keeps Quality level unchanged when hazy or unclean is chosen", async () => {
