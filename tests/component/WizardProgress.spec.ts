@@ -31,8 +31,8 @@ describe("WizardProgress", () => {
     expect(
       wrapper.findAll(
         '[role="progressbar"] [role="button"], [role="progressbar"] a',
-      ).length,
-    ).toBe(0)
+      ),
+    ).toHaveLength(0)
 
     wrapper.unmount()
   })

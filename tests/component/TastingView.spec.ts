@@ -105,7 +105,7 @@ describe("Tasting view", () => {
       view.find('[role="radiogroup"]').attributes("aria-describedby"),
     ).toBe(view.get('[data-slot="field-description"]').attributes("id"))
     expect(view.findAll('[data-slot="radio-indicator"]')).toHaveLength(0)
-    expect(view.find('[role="status"]').text()).toBe(
+    expect(view.get("[data-step-announcement]").text()).toBe(
       "Classification, question 1 of 2",
     )
     expect(view.find('[role="alert"]').exists()).toBe(false)
@@ -145,7 +145,7 @@ describe("Tasting view", () => {
     const heading = view.get("h1")
     expect(heading.text()).toBe("Wine colour")
     expect(document.activeElement).toBe(heading.element)
-    expect(view.get('[role="status"]').text()).toBe(
+    expect(view.get("[data-step-announcement]").text()).toBe(
       "Classification, question 2 of 2",
     )
     expect(view.text()).toContain("Classification · Wine colour")
@@ -209,7 +209,7 @@ describe("Tasting view", () => {
     ).not.toContain("Sparkling")
     expect(view.find(".choice-pop").exists()).toBe(false)
     expect(document.activeElement).toBe(view.get("h1").element)
-    expect(view.get('[role="status"]').text()).toBe(
+    expect(view.get("[data-step-announcement]").text()).toBe(
       "Classification, question 2 of 2",
     )
   })
@@ -281,7 +281,7 @@ describe("Tasting view", () => {
 
     expect(store.state.step).toBe("classification.colour")
     expect(option(view, "White").classes()).toContain("choice-pop")
-    expect(view.get('main [role="status"]').text()).toBe(
+    expect(view.get("main output").text()).toBe(
       "Cleared answers not available for White: Appearance colour, 1 aroma pick, Palate tannin and 1 flavour pick.",
     )
     expect(view.text()).toContain("Next")
@@ -291,7 +291,7 @@ describe("Tasting view", () => {
     await flushPromises()
     expect(store.state.step).toBe("classification.colour")
     expect(view.find(".choice-pop").exists()).toBe(false)
-    expect(view.get('main [role="status"]').text()).toContain("Cleared answers")
+    expect(view.get("main output").text()).toContain("Cleared answers")
     expect(view.text()).toContain("Next")
 
     await option(view, "Red").trigger("click")
@@ -325,7 +325,7 @@ describe("Tasting view", () => {
     await flushPromises()
 
     expect(store.state.step).toBe("classification.colour")
-    expect(view.get('main [role="status"]').text()).toContain("Cleared answers")
+    expect(view.get("main output").text()).toContain("Cleared answers")
     expect(view.text()).toContain("Next")
   })
 
@@ -372,7 +372,7 @@ describe("Tasting view", () => {
       optionId: "clean",
     })
     expect(view.text()).not.toContain("Cleared answers")
-    expect(view.find('[role="status"]').text()).toBe(
+    expect(view.get("[data-step-announcement]").text()).toBe(
       "Classification, question 2 of 2",
     )
   })

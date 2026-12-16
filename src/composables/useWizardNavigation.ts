@@ -25,9 +25,9 @@ export function useWizardNavigation(scrollContainer: Ref<HTMLElement | null>) {
     const outcome = store.nextStep()
     if (outcome === "results") {
       await router.replace({ name: "results" })
-      return outcome
+    } else {
+      await scrollTo(0)
     }
-    await scrollTo(0)
     return outcome
   }
 
@@ -36,9 +36,9 @@ export function useWizardNavigation(scrollContainer: Ref<HTMLElement | null>) {
     const outcome = store.previousStep()
     if (outcome === "home") {
       await router.replace({ name: "home" })
-      return outcome
+    } else {
+      await scrollTo(scrollPositions.get(store.state.step) ?? 0)
     }
-    await scrollTo(scrollPositions.get(store.state.step) ?? 0)
     return outcome
   }
 

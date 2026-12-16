@@ -250,15 +250,14 @@ onBeforeUnmount(() => {
       @start-over="handleStartOver"
       @start-over-closed="handleStartOverClosed"
     />
-    <p
+    <output
       class="sr-only"
-      role="status"
       aria-live="polite"
       aria-atomic="true"
       data-step-announcement
     >
       {{ announcement }}
-    </p>
+    </output>
     <main
       ref="scrollContainer"
       class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto ps-4 pe-4 pt-2 pb-4 sm:ps-6 sm:pe-6"

@@ -39,7 +39,7 @@ const joinedItems = computed(() => {
   const items = parts.value
   if (items.length === 0) return ""
   if (items.length === 1) return items[0]
-  const last = items[items.length - 1]
+  const last = items.at(-1) ?? ""
   const rest = items.slice(0, -1).join(t("common.list.separator"))
   return t("common.list.two", { a: rest, b: last })
 })
@@ -54,10 +54,9 @@ const noticeText = computed(() => {
 </script>
 
 <template>
-  <p
-    role="status"
-    class="mt-3 rounded-control border border-border bg-muted ps-3 pe-3 py-2 text-body text-foreground"
+  <output
+    class="mt-3 block rounded-control border border-border bg-muted ps-3 pe-3 py-2 text-body text-foreground"
   >
     {{ noticeText }}
-  </p>
+  </output>
 </template>

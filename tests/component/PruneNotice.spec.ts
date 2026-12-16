@@ -28,7 +28,7 @@ describe("PruneNotice", () => {
   it("renders an inline polite status region", () => {
     const wrapper = mountNotice({ clearedColour: true })
 
-    expect(wrapper.get('[role="status"]').text()).toBe(
+    expect(wrapper.get("output").text()).toBe(
       "Cleared answers not available for White: Appearance colour.",
     )
 
@@ -73,7 +73,7 @@ describe("PruneNotice", () => {
 
     for (const [overrides, expected, colour] of cases) {
       const wrapper = mountNotice(overrides, colour)
-      expect(wrapper.get('[role="status"]').text()).toBe(expected)
+      expect(wrapper.get("output").text()).toBe(expected)
       wrapper.unmount()
     }
   })
@@ -84,7 +84,7 @@ describe("PruneNotice", () => {
       removedAromaPicks: 2,
       removedFlavourPicks: 1,
     })
-    expect(first.get('[role="status"]').text()).toBe(
+    expect(first.get("output").text()).toBe(
       "Cleared answers not available for White: Appearance colour, 2 aroma picks and 1 flavour pick.",
     )
     first.unmount()
@@ -94,7 +94,7 @@ describe("PruneNotice", () => {
       clearedTannin: true,
       removedFlavourPicks: 1,
     })
-    expect(second.get('[role="status"]').text()).toBe(
+    expect(second.get("output").text()).toBe(
       "Cleared answers not available for White: 1 aroma pick, Palate tannin and 1 flavour pick.",
     )
     second.unmount()
@@ -105,7 +105,7 @@ describe("PruneNotice", () => {
       clearedTannin: true,
       removedFlavourPicks: 4,
     })
-    expect(all.get('[role="status"]').text()).toBe(
+    expect(all.get("output").text()).toBe(
       "Cleared answers not available for White: Appearance colour, 2 aroma picks, Palate tannin and 4 flavour picks.",
     )
     all.unmount()
