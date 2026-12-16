@@ -54,6 +54,7 @@ test.describe("Home theme and accessibility", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/")
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
 
     const boxes = await page.locator("a, button").evaluateAll((elements) =>
       elements.map((element) => {
@@ -89,6 +90,7 @@ test.describe("Home theme and accessibility", () => {
     page,
   }) => {
     await page.goto("/")
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
     const light = await new AxeBuilder({ page }).analyze()
     expect(
       light.violations.filter(
