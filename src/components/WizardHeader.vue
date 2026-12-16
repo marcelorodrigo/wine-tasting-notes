@@ -16,7 +16,7 @@ const { t } = useI18n()
   <header
     class="flex-none border-b border-border bg-background pt-[env(safe-area-inset-top)]"
   >
-    <div class="flex h-11 items-center gap-1 px-4">
+    <div class="flex h-11 items-center gap-1 ps-4 pe-4">
       <Button
         class="size-11 min-h-11 shrink-0 rounded-full border-0 bg-transparent p-0 text-foreground hover:bg-transparent"
         :aria-label="t('common.actions.back')"
@@ -40,7 +40,7 @@ const { t } = useI18n()
       <StartOverDialog @confirm="emit('startOver')" />
       <ThemeToggle />
     </div>
-    <div class="px-4 pb-1.5">
+    <div class="ps-4 pe-4 pb-1.5">
       <WizardProgress :model="progress" />
     </div>
   </header>

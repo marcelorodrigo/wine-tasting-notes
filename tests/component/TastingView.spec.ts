@@ -117,6 +117,8 @@ describe("Tasting view", () => {
     expect(view.text()).toContain("1 of 16")
     expect(view.text()).toContain("Tap an option to continue")
     expect(view.find(".wizard-shell").exists()).toBe(true)
+    expect(view.find("fieldset").exists()).toBe(true)
+    expect(view.get("legend").text()).toBe("Classification")
   })
 
   it("auto-advances on explicit activation after the choice pop, moves focus, and announces the new step", async () => {

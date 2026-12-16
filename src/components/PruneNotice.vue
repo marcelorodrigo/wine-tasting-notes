@@ -56,7 +56,7 @@ const noticeText = computed(() => {
 <template>
   <p
     role="status"
-    class="mt-3 rounded-control border border-border bg-muted px-3 py-2 text-body text-foreground"
+    class="mt-3 rounded-control border border-border bg-muted ps-3 pe-3 py-2 text-body text-foreground"
   >
     {{ noticeText }}
   </p>

@@ -10,6 +10,7 @@ import type {
   PruneSummary,
   SingleSelectFieldId,
   StepId,
+  TastingSession,
   WineColourId,
   WineStyleId,
 } from "@/domain/types"
@@ -21,7 +22,7 @@ import {
 export type StepNavigationOutcome = "step" | "results" | "home"
 
 interface TastingStoreState {
-  session: ReturnType<typeof sessionRules.createEmptySession>
+  session: TastingSession
   step: StepId
   direction: "forward" | "back"
   pruneNotice: PruneSummary | null

@@ -133,6 +133,7 @@ test.describe("Wizard classification", () => {
   test("moves radio selection with arrow keys without advancing and activates with Enter, Space, and re-click", async ({
     page,
   }) => {
+    await page.clock.install()
     await startTasting(page)
 
     const still = optionCard(page, "Still")
@@ -140,15 +141,13 @@ test.describe("Wizard classification", () => {
     await still.focus()
     await page.keyboard.press("ArrowDown")
     await expect(sparkling).toBeChecked()
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Wine style",
-    )
-    await page.waitForTimeout(600)
+    await page.clock.runFor(600)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine style",
     )
 
     await page.keyboard.press("Enter")
+    await page.clock.runFor(450)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine colour",
     )
@@ -160,6 +159,7 @@ test.describe("Wizard classification", () => {
     await expect(sparkling).toBeChecked()
     await sparkling.focus()
     await page.keyboard.press("Space")
+    await page.clock.runFor(450)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine colour",
     )
@@ -167,6 +167,7 @@ test.describe("Wizard classification", () => {
     await page.getByRole("button", { name: "Back" }).click()
     await expect(sparkling).toBeChecked()
     await sparkling.click()
+    await page.clock.runFor(450)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine colour",
     )
@@ -214,6 +215,7 @@ test.describe("Wizard classification", () => {
     await expect(dialog).toBeVisible()
     await page.mouse.click(5, 400)
     await expect(dialog).toBeHidden()
+    await expect(trigger).toBeFocused()
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine colour",
     )
@@ -256,10 +258,7 @@ test.describe("Wizard classification", () => {
       }
     })
     expect(motion.screen).toBe("none")
-    expect(["none", "all", "width"]).toContain(motion.fillTransition)
-    expect(
-      motion.fillTransition === "none" || motion.fillTransition === "all",
-    ).toBe(true)
+    expect(motion.fillTransition).toBe("none")
 
     await page.getByRole("button", { name: "Back" }).click()
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(

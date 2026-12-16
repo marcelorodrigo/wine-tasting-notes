@@ -55,7 +55,7 @@ function onKeydown(optionId: string, event: KeyboardEvent) {
           v-bind="props"
           type="button"
           :data-option="option.id"
-          class="flex min-h-[52px] w-full items-start gap-[10px] rounded-card border px-[14px] py-3 text-start text-foreground transition-colors duration-150"
+          class="flex min-h-[52px] w-full items-start gap-[10px] rounded-card border ps-[14px] pe-[14px] py-3 text-start text-foreground transition-colors duration-150"
           :class="[
             state.checked
               ? 'border-primary bg-[color-mix(in_oklab,var(--ui-primary)_9%,var(--color-surface))] shadow-[inset_0_0_0_1px_var(--ui-primary)]'

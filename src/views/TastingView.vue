@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button"
-import { Field, FieldDescription, FieldLabel } from "@ui-sdk/vue/field"
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@ui-sdk/vue/field"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import OptionCards from "@/components/OptionCards.vue"
@@ -11,7 +17,7 @@ import { useWizardNavigation } from "@/composables/useWizardNavigation"
 import type { StepId, WineColourId, WineStyleId } from "@/domain/types"
 import { useTastingStore } from "@/stores/tastingSession"
 
-const CHOICE_POP_MS = 450
+const FALLBACK_CHOICE_POP_MS = 450
 
 const STYLE_ORDER: readonly WineStyleId[] = [
   "still",
@@ -40,7 +46,7 @@ const isClassificationStep = computed(
 
 const sectionId = computed(() => {
   if (isClassificationStep.value) return "classification"
-  return currentStep.value.split(".")[0]
+  return currentField.value?.section ?? "classification"
 })
 
 const questionTitle = computed(() => {
@@ -114,6 +120,18 @@ const screenTransitionClass = computed(() =>
 
 const announcement = ref("")
 
+function readMotionMs(token: string, fallback: number): number {
+  const raw = window
+    .getComputedStyle(document.documentElement)
+    .getPropertyValue(token)
+    .trim()
+  const value = Number.parseFloat(raw)
+  if (!Number.isFinite(value)) return fallback
+  if (raw.endsWith("ms")) return value
+  if (raw.endsWith("s")) return value * 1000
+  return fallback
+}
+
 function prefersReducedMotion(): boolean {
   return (
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
@@ -134,7 +152,7 @@ function applySelection(optionId: string) {
 }
 
 function handleUpdateSelection(optionId: string) {
-  if (pendingChoice.value || optionId === selectedOptionId.value) return
+  if (optionId === selectedOptionId.value) return
   applySelection(optionId)
 }
 
@@ -151,11 +169,14 @@ function handleActivate(optionId: string) {
   }
 
   pendingChoice.value = { stepId: store.state.step, optionId }
-  choiceTimer = window.setTimeout(() => {
-    choiceTimer = undefined
-    pendingChoice.value = null
-    if (!pausedForPrune) void navigation.next()
-  }, CHOICE_POP_MS)
+  choiceTimer = window.setTimeout(
+    () => {
+      choiceTimer = undefined
+      pendingChoice.value = null
+      if (!pausedForPrune) void navigation.next()
+    },
+    readMotionMs("--motion-choice", FALLBACK_CHOICE_POP_MS),
+  )
 }
 
 function handleNext() {
@@ -228,70 +249,77 @@ onBeforeUnmount(() => {
     </p>
     <main
       ref="scrollContainer"
-      class="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4 sm:px-6"
+      class="min-h-0 flex-1 overflow-y-auto ps-4 pe-4 pt-2 pb-4 sm:ps-6 sm:pe-6"
     >
       <div
         :key="store.state.step"
         class="screen-transition"
         :class="screenTransitionClass"
       >
-        <Field>
-          <div class="mt-0.5 flex min-h-[18px] items-center gap-2">
-            <span
-              class="text-caption font-bold tracking-eyebrow text-primary uppercase"
-            >
-              {{ eyebrow }}
-            </span>
-            <span
-              class="ms-auto text-caption font-bold tracking-eyebrow uppercase"
-              :class="
-                isClassificationStep ? 'text-primary' : 'text-muted-foreground'
-              "
-            >
-              {{ metaMarker }}
-            </span>
-          </div>
-          <FieldLabel>
-            <template #render="{ props }">
-              <h1
-                v-bind="headingProps(props)"
-                ref="headingRef"
-                tabindex="-1"
-                class="mt-1.5 mb-1.5 font-display text-title font-semibold tracking-[-0.01em] text-foreground"
+        <FieldSet>
+          <FieldLegend class="sr-only">
+            {{ t(`domain.sections.${sectionId}`) }}
+          </FieldLegend>
+          <Field>
+            <div class="mt-0.5 flex min-h-[18px] items-center gap-2">
+              <span
+                class="text-caption font-bold tracking-eyebrow text-primary uppercase"
               >
-                {{ questionTitle }}
-              </h1>
-            </template>
-          </FieldLabel>
-          <FieldDescription
-            v-if="questionHint"
-            class="mb-3.5 text-caption text-muted-foreground"
-          >
-            {{ questionHint }}
-          </FieldDescription>
-          <PruneNotice
-            v-if="pruneNotice"
-            :summary="pruneNotice.summary"
-            :colour="pruneNotice.colour"
-          />
-          <OptionCards
-            v-if="options.length > 0"
-            :options="options"
-            :model-value="selectedOptionId"
-            :popping-option-id="poppingOptionId"
-            @update:model-value="handleUpdateSelection"
-            @activate="handleActivate"
-          />
-        </Field>
+                {{ eyebrow }}
+              </span>
+              <span
+                class="ms-auto text-caption font-bold tracking-eyebrow uppercase"
+                :class="
+                  isClassificationStep
+                    ? 'text-primary'
+                    : 'text-muted-foreground'
+                "
+              >
+                {{ metaMarker }}
+              </span>
+            </div>
+            <FieldLabel>
+              <template #render="{ props }">
+                <h1
+                  v-bind="headingProps(props)"
+                  ref="headingRef"
+                  tabindex="-1"
+                  class="mt-1.5 mb-1.5 font-display text-title font-semibold tracking-[-0.01em] text-foreground"
+                >
+                  {{ questionTitle }}
+                </h1>
+              </template>
+            </FieldLabel>
+            <FieldDescription
+              v-if="questionHint"
+              class="mb-3.5 text-caption text-muted-foreground"
+            >
+              {{ questionHint }}
+            </FieldDescription>
+            <PruneNotice
+              v-if="pruneNotice"
+              :summary="pruneNotice.summary"
+              :colour="pruneNotice.colour"
+            />
+            <OptionCards
+              v-if="options.length > 0"
+              :options="options"
+              :model-value="selectedOptionId"
+              :popping-option-id="poppingOptionId"
+              @update:model-value="handleUpdateSelection"
+              @activate="handleActivate"
+            />
+          </Field>
+        </FieldSet>
       </div>
     </main>
     <div
       v-if="isClassificationStep"
-      class="flex-none border-t border-border bg-background px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))]"
+      class="flex-none border-t border-border bg-background ps-4 pe-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))]"
     >
       <Button
         v-if="pruneNotice"
-        class="h-auto min-h-12 w-full rounded-card border border-primary bg-primary px-4 text-body font-semibold text-primary-foreground hover:bg-primary-hover"
+        class="h-auto min-h-12 w-full rounded-card border border-primary bg-primary ps-4 pe-4 text-body font-semibold text-primary-foreground hover:bg-primary-hover"
         :pending-announcement="t('common.pending.loading')"
         @click="handleNext"
       >
