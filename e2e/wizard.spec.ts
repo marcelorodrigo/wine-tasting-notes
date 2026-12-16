@@ -566,3 +566,349 @@ test.describe("Wizard single-select fields", () => {
     expect(await scan()).toEqual([])
   })
 })
+
+async function reachAroma(page: Page, style = "Sparkling") {
+  await startTasting(page)
+  await optionCard(page, style).click()
+  await optionCard(page, "Red").click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clarity")
+  await page.getByRole("button", { name: "Skip" }).click()
+  await page.getByRole("button", { name: "Skip" }).click()
+  await optionCard(page, "ruby").click()
+  await optionCard(page, "clean").click()
+  await page.getByRole("button", { name: "Skip" }).click()
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Aroma characteristics",
+  )
+}
+
+async function advanceTo(page: Page, heading: string) {
+  for (let index = 0; index < 12; index += 1) {
+    const current = await page.getByRole("heading", { level: 1 }).textContent()
+    if (current === heading) return
+    const next = page.getByRole("button", { name: "Next", exact: true })
+    const skip = page.getByRole("button", { name: "Skip", exact: true })
+    if (await skip.isVisible()) await skip.click()
+    else await next.click()
+  }
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading)
+}
+
+test.describe("Descriptor picker and Same as nose", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({
+      colorScheme: "light",
+      reducedMotion: "no-preference",
+    })
+  })
+
+  test("picks descriptors through wheel sheets, reviews and removes chips, and preserves picks on Back", async ({
+    page,
+  }) => {
+    await reachAroma(page, "Sparkling")
+    await waitForScreenAnimation(page)
+
+    const wheel = page.locator("[data-wheel]")
+    await expect(wheel).toBeVisible()
+    await expect(page.locator("[data-cluster-id]")).toHaveCount(17)
+    const wedgeBoxes = await page
+      .locator("[data-cluster-id]")
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const rect = element.getBoundingClientRect()
+          return { width: rect.width, height: rect.height }
+        }),
+      )
+    for (const box of wedgeBoxes) {
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+    }
+    await expect(page.locator("[data-suggestion-tags]")).toContainText(
+      "Suggested for Sparkling",
+    )
+    await expect(page.locator(".hub-count")).toHaveText("0 picked")
+    await expect(
+      page.getByRole("button", { name: "Next", exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Skip", exact: true }),
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Clear answer" }),
+    ).toHaveCount(0)
+    await expect(page.locator("[data-step-announcement]")).toHaveText(
+      "Nose, question 3 of 3",
+    )
+
+    const floral = page.getByRole("button", { name: "Floral", exact: true })
+    await floral.click()
+    const clusterDialog = page.getByRole("dialog")
+    await expect(clusterDialog).toBeVisible()
+    await expect(clusterDialog).toContainText("Primary")
+    await expect(clusterDialog).toContainText("Floral")
+    await clusterDialog.getByRole("button", { name: "blossom" }).click()
+    await clusterDialog.getByRole("button", { name: "rose" }).click()
+    await expect(
+      clusterDialog.getByRole("button", { name: "rose" }),
+    ).toHaveAttribute("aria-pressed", "true")
+    await expect(page.locator(".hub-count")).toHaveText("2 picked")
+    await expect(
+      page.getByRole("button", { name: /Selected — 2 · Review picks/ }),
+    ).toBeVisible()
+    await expect(floral).toHaveClass(/has-picks/)
+    await clusterDialog.getByRole("button", { name: "Close" }).click()
+    await expect(clusterDialog).toBeHidden()
+    await expect(floral).toBeFocused()
+
+    await floral.click()
+    await expect(page.getByRole("dialog")).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("dialog")).toBeHidden()
+    await expect(floral).toBeFocused()
+
+    await floral.click()
+    await expect(page.getByRole("dialog")).toBeVisible()
+    await page.mouse.click(5, 10)
+    await expect(page.getByRole("dialog")).toBeHidden()
+    await expect(floral).toBeFocused()
+
+    await page.getByRole("button", { name: "Next", exact: true }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Sweetness",
+    )
+    await page.getByRole("button", { name: "Back" }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Aroma characteristics",
+    )
+    await expect(page.locator(".hub-count")).toHaveText("2 picked")
+    await expect(
+      page.getByRole("button", { name: /Selected — 2 · Review picks/ }),
+    ).toBeVisible()
+    await expect(page.getByRole("button", { name: "rose" })).toHaveCount(0)
+
+    await page.getByRole("button", { name: "Next", exact: true }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Sweetness",
+    )
+    await advanceTo(page, "Flavour characteristics")
+
+    const sameAsNose = page.getByRole("button", { name: "Same as nose" })
+    await expect(sameAsNose).toBeVisible()
+    await sameAsNose.click()
+    await expect(sameAsNose).toHaveCount(0)
+    await expect(page.locator("[data-same-as-nose-announcement]")).toHaveText(
+      "Copied 2 nose picks.",
+    )
+    await expect(page.locator(".hub-count")).toHaveText("2 picked")
+
+    const yeast = page.getByRole("button", {
+      name: "Yeast (lees, autolysis, flor)",
+      exact: true,
+    })
+    await yeast.click()
+    const yeastDialog = page.getByRole("dialog")
+    await yeastDialog.getByRole("button", { name: "cheese" }).click()
+    await yeastDialog.getByRole("button", { name: "Close" }).click()
+    await expect(yeastDialog).toBeHidden()
+
+    const malolactic = page.getByRole("button", {
+      name: "Malolactic conversion",
+      exact: true,
+    })
+    await malolactic.click()
+    const malolacticDialog = page.getByRole("dialog")
+    await malolacticDialog.getByRole("button", { name: "cheese" }).click()
+    await malolacticDialog.getByRole("button", { name: "Close" }).click()
+    await expect(malolacticDialog).toBeHidden()
+
+    await page
+      .getByRole("button", { name: /Selected — 4 · Review picks/ })
+      .click()
+    const reviewDialog = page.getByRole("dialog")
+    await expect(reviewDialog).toBeVisible()
+    await expect(reviewDialog).toContainText("4 selected")
+    await expect(reviewDialog).toContainText("Review picks")
+    await expect(
+      reviewDialog.getByRole("button", {
+        name: "Remove cheese (Yeast (lees, autolysis, flor))",
+      }),
+    ).toBeVisible()
+    await expect(
+      reviewDialog.getByRole("button", {
+        name: "Remove cheese (Malolactic conversion)",
+      }),
+    ).toBeVisible()
+    await expect(
+      reviewDialog.getByRole("button", { name: "Done" }),
+    ).toHaveCount(0)
+
+    await reviewDialog
+      .getByRole("button", {
+        name: "Remove cheese (Malolactic conversion)",
+      })
+      .click()
+    await expect(
+      page.getByRole("button", { name: /Selected — 3 · Review picks/ }),
+    ).toBeAttached()
+    await expect(reviewDialog).toBeVisible()
+    await expect(page.locator(".hub-count")).toHaveText("3 picked")
+
+    const summary = page.getByRole("button", {
+      name: /Selected — 3 · Review picks/,
+    })
+    await reviewDialog.getByRole("button", { name: "Close" }).click()
+    await expect(reviewDialog).toBeHidden()
+    await expect(summary).toBeFocused()
+
+    await summary.click()
+    const reopenedReview = page.getByRole("dialog")
+    await expect(reopenedReview).toBeVisible()
+    await reopenedReview.getByRole("button", { name: "Clear all" }).click()
+    await expect(reopenedReview).toBeVisible()
+    await expect(reopenedReview).toContainText(
+      "No picks yet. Pick a group on the wheel to add descriptors.",
+    )
+    await expect(
+      reopenedReview.getByRole("button", { name: "Clear all" }),
+    ).toHaveCount(0)
+    await expect(page.locator(".hub-count")).toHaveText("0 picked")
+    await expect(page.getByRole("button", { name: /Selected —/ })).toHaveCount(
+      0,
+    )
+    await reopenedReview.getByRole("button", { name: "Close" }).click()
+    await expect(reopenedReview).toBeHidden()
+    await expect(page.locator(".hub-count")).toHaveText("0 picked")
+  })
+
+  test("Same as nose uses singular copy and stays hidden after use until a new session", async ({
+    page,
+  }) => {
+    await reachAroma(page, "Still")
+    await page.getByRole("button", { name: "Floral", exact: true }).click()
+    const dialog = page.getByRole("dialog")
+    await dialog.getByRole("button", { name: "blossom" }).click()
+    await dialog.getByRole("button", { name: "Close" }).click()
+    await page.getByRole("button", { name: "Next", exact: true }).click()
+    await advanceTo(page, "Flavour characteristics")
+
+    const sameAsNose = page.getByRole("button", { name: "Same as nose" })
+    await expect(sameAsNose).toBeVisible()
+    await sameAsNose.click()
+    await expect(page.locator("[data-same-as-nose-announcement]")).toHaveText(
+      "Copied 1 nose pick.",
+    )
+    await expect(sameAsNose).toHaveCount(0)
+    await expect(page.locator(".hub-count")).toHaveText("1 picked")
+
+    await page.getByRole("button", { name: "Back" }).click()
+    await advanceTo(page, "Flavour characteristics")
+    await expect(
+      page.getByRole("button", { name: "Same as nose" }),
+    ).toHaveCount(0)
+
+    await page.getByRole("button", { name: "Start over" }).click()
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Start over" })
+      .click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Wine style",
+    )
+  })
+
+  test("stops sheet and scrim motion under reduced motion", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await reachAroma(page, "Still")
+    await page.getByRole("button", { name: "Floral", exact: true }).click()
+    const dialog = page.getByRole("dialog")
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toHaveCSS("animation-name", "none")
+    await expect(page.locator('[data-slot="dialog-backdrop"]')).toHaveCSS(
+      "animation-name",
+      "none",
+    )
+    await dialog.getByRole("button", { name: "blossom" }).click()
+    await dialog.getByRole("button", { name: "Close" }).click()
+    await page
+      .getByRole("button", { name: /Selected — 1 · Review picks/ })
+      .click()
+    const reviewDialog = page.getByRole("dialog")
+    await expect(reviewDialog).toBeVisible()
+    await expect(reviewDialog).toHaveCSS("animation-name", "none")
+  })
+
+  test("has no serious or critical axe violations on picker screens and both sheets in both themes", async ({
+    page,
+  }) => {
+    const scan = async () => {
+      const results = await new AxeBuilder({ page }).analyze()
+      return results.violations.filter(
+        (violation) =>
+          violation.impact === "serious" || violation.impact === "critical",
+      )
+    }
+
+    await reachAroma(page, "Fortified")
+    await waitForScreenAnimation(page)
+    expect(await scan()).toEqual([])
+    await page.getByRole("button", { name: "Switch to dark theme" }).click()
+    await page.waitForTimeout(500)
+    expect(await scan()).toEqual([])
+    await page.getByRole("button", { name: "Switch to light theme" }).click()
+    await page.waitForTimeout(500)
+
+    const floral = page.getByRole("button", { name: "Floral", exact: true })
+    await floral.click()
+    let clusterDialog = page.getByRole("dialog")
+    await expect(clusterDialog).toBeVisible()
+    expect(await scan()).toEqual([])
+    await clusterDialog.getByRole("button", { name: "blossom" }).click()
+    await clusterDialog.getByRole("button", { name: "Close" }).click()
+    await expect(clusterDialog).toBeHidden()
+    await page.getByRole("button", { name: "Switch to dark theme" }).click()
+    await page.waitForTimeout(500)
+
+    await floral.click()
+    clusterDialog = page.getByRole("dialog")
+    await expect(clusterDialog).toBeVisible()
+    expect(await scan()).toEqual([])
+    await clusterDialog.getByRole("button", { name: "Close" }).click()
+    await expect(clusterDialog).toBeHidden()
+    await page.getByRole("button", { name: "Switch to light theme" }).click()
+    await page.waitForTimeout(500)
+
+    await page
+      .getByRole("button", { name: /Selected — 1 · Review picks/ })
+      .click()
+    let reviewDialog = page.getByRole("dialog")
+    await expect(reviewDialog).toBeVisible()
+    expect(await scan()).toEqual([])
+    await reviewDialog.getByRole("button", { name: "Close" }).click()
+    await expect(reviewDialog).toBeHidden()
+    await page.getByRole("button", { name: "Switch to dark theme" }).click()
+    await page.waitForTimeout(500)
+
+    await page
+      .getByRole("button", { name: /Selected — 1 · Review picks/ })
+      .click()
+    reviewDialog = page.getByRole("dialog")
+    await expect(reviewDialog).toBeVisible()
+    expect(await scan()).toEqual([])
+    await reviewDialog.getByRole("button", { name: "Close" }).click()
+    await expect(reviewDialog).toBeHidden()
+    await page.getByRole("button", { name: "Switch to light theme" }).click()
+    await page.waitForTimeout(500)
+
+    await advanceTo(page, "Flavour characteristics")
+    await waitForScreenAnimation(page)
+    await expect(
+      page.getByRole("button", { name: "Same as nose" }),
+    ).toBeVisible()
+    expect(await scan()).toEqual([])
+    await page.getByRole("button", { name: "Switch to dark theme" }).click()
+    await page.waitForTimeout(500)
+    expect(await scan()).toEqual([])
+  })
+})

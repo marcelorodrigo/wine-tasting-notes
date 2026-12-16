@@ -129,6 +129,16 @@ export function toggleDescriptor(
   return setDescriptors(session, fieldId, [...current, descriptorId])
 }
 
+export function getDescriptorPicks(
+  session: TastingSession,
+  fieldId: DescriptorFieldId,
+): DescriptorId[] {
+  const answer = session.answers[fieldId]
+  return answer !== undefined && "descriptorIds" in answer
+    ? answer.descriptorIds
+    : []
+}
+
 export function applyColourChange(
   session: TastingSession,
   colour: WineColourId,
