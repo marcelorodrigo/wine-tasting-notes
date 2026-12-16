@@ -79,6 +79,49 @@ describe("copyText", () => {
     expect(execCommand).toHaveBeenCalledWith("copy")
   })
 
+  it("restores focus to the previously focused element after the legacy fallback", async () => {
+    setClipboard(undefined)
+    const button = document.createElement("button")
+    document.body.appendChild(button)
+    button.focus()
+    expect(document.activeElement).toBe(button)
+    let focusedDuringCopy: string | null = null
+    stubProperty(document, "execCommand", {
+      writable: true,
+      value: vi.fn(() => {
+        focusedDuringCopy = document.activeElement?.tagName ?? null
+        return true
+      }),
+    })
+
+    await copyText("note text")
+
+    expect(focusedDuringCopy).toBe("TEXTAREA")
+    expect(document.querySelector("textarea")).toBeNull()
+    expect(document.activeElement).toBe(button)
+    button.remove()
+  })
+
+  it("does not restore focus to a disconnected element", async () => {
+    setClipboard(undefined)
+    const button = document.createElement("button")
+    document.body.appendChild(button)
+    button.focus()
+    const focus = vi.spyOn(button, "focus")
+    stubProperty(document, "execCommand", {
+      writable: true,
+      value: vi.fn(() => {
+        button.remove()
+        return true
+      }),
+    })
+
+    await copyText("note text")
+
+    expect(focus).not.toHaveBeenCalled()
+    expect(document.querySelector("textarea")).toBeNull()
+  })
+
   it("rejects when both Clipboard API and the legacy fallback fail", async () => {
     setClipboard({ writeText: vi.fn().mockRejectedValue(new Error("denied")) })
     mockExecCommand(false)

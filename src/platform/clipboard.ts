@@ -13,6 +13,10 @@ export async function copyText(text: string): Promise<void> {
 }
 
 function legacyCopy(text: string): void {
+  const previouslyFocused =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null
   const textarea = document.createElement("textarea")
   textarea.value = text
   textarea.setAttribute("readonly", "")
@@ -21,6 +25,7 @@ function legacyCopy(text: string): void {
   textarea.style.left = "0"
   textarea.style.opacity = "0"
   document.body.appendChild(textarea)
+  textarea.focus()
   textarea.select()
   textarea.setSelectionRange(0, text.length)
 
@@ -31,6 +36,7 @@ function legacyCopy(text: string): void {
     // Keep copied as false when execCommand throws.
   } finally {
     textarea.remove()
+    if (previouslyFocused?.isConnected) previouslyFocused.focus()
   }
   if (!copied) throw new Error("Clipboard copy failed")
 }
