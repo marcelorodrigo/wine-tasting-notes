@@ -610,7 +610,7 @@ test.describe("Descriptor picker and Same as nose", () => {
 
     const wheel = page.locator("[data-wheel]")
     await expect(wheel).toBeVisible()
-    await expect(page.locator("[data-cluster-open]")).toHaveCount(17)
+    await expect(page.locator("[data-cluster-id]")).toHaveCount(17)
     await expect(page.locator("[data-suggestion-tags]")).toContainText(
       "Suggested for Sparkling",
     )
@@ -741,20 +741,30 @@ test.describe("Descriptor picker and Same as nose", () => {
     await expect(reviewDialog).toBeVisible()
     await expect(page.locator(".hub-count")).toHaveText("3 picked")
 
-    await reviewDialog.getByRole("button", { name: "Clear all" }).click()
-    await expect(reviewDialog).toBeVisible()
-    await expect(reviewDialog).toContainText(
+    const summary = page.getByRole("button", {
+      name: /Selected — 3 · Review picks/,
+    })
+    await reviewDialog.getByRole("button", { name: "Close" }).click()
+    await expect(reviewDialog).toBeHidden()
+    await expect(summary).toBeFocused()
+
+    await summary.click()
+    const reopenedReview = page.getByRole("dialog")
+    await expect(reopenedReview).toBeVisible()
+    await reopenedReview.getByRole("button", { name: "Clear all" }).click()
+    await expect(reopenedReview).toBeVisible()
+    await expect(reopenedReview).toContainText(
       "No picks yet. Pick a group on the wheel to add descriptors.",
     )
     await expect(
-      reviewDialog.getByRole("button", { name: "Clear all" }),
+      reopenedReview.getByRole("button", { name: "Clear all" }),
     ).toHaveCount(0)
     await expect(page.locator(".hub-count")).toHaveText("0 picked")
     await expect(page.getByRole("button", { name: /Selected —/ })).toHaveCount(
       0,
     )
-    await reviewDialog.getByRole("button", { name: "Close" }).click()
-    await expect(reviewDialog).toBeHidden()
+    await reopenedReview.getByRole("button", { name: "Close" }).click()
+    await expect(reopenedReview).toBeHidden()
     await expect(page.locator(".hub-count")).toHaveText("0 picked")
   })
 
@@ -807,6 +817,14 @@ test.describe("Descriptor picker and Same as nose", () => {
       "animation-name",
       "none",
     )
+    await dialog.getByRole("button", { name: "blossom" }).click()
+    await dialog.getByRole("button", { name: "Close" }).click()
+    await page
+      .getByRole("button", { name: /Selected — 1 · Review picks/ })
+      .click()
+    const reviewDialog = page.getByRole("dialog")
+    await expect(reviewDialog).toBeVisible()
+    await expect(reviewDialog).toHaveCSS("animation-name", "none")
   })
 
   test("has no serious or critical axe violations on picker screens and both sheets in both themes", async ({
@@ -865,6 +883,20 @@ test.describe("Descriptor picker and Same as nose", () => {
       .click()
     reviewDialog = page.getByRole("dialog")
     await expect(reviewDialog).toBeVisible()
+    expect(await scan()).toEqual([])
+    await reviewDialog.getByRole("button", { name: "Close" }).click()
+    await expect(reviewDialog).toBeHidden()
+    await page.getByRole("button", { name: "Switch to light theme" }).click()
+    await page.waitForTimeout(500)
+
+    await advanceTo(page, "Flavour characteristics")
+    await waitForScreenAnimation(page)
+    await expect(
+      page.getByRole("button", { name: "Same as nose" }),
+    ).toBeVisible()
+    expect(await scan()).toEqual([])
+    await page.getByRole("button", { name: "Switch to dark theme" }).click()
+    await page.waitForTimeout(500)
     expect(await scan()).toEqual([])
   })
 })

@@ -22,6 +22,7 @@ import type {
   WineColourId,
   WineStyleId,
 } from "@/domain/types"
+import { getDescriptorPicks } from "@/domain/session"
 import { getVisibleOptions } from "@/domain/visibility"
 import { useTastingStore } from "@/stores/tastingSession"
 
@@ -40,6 +41,7 @@ const { t, te } = useI18n()
 const scrollContainer = ref<HTMLElement | null>(null)
 const headingRef = ref<HTMLElement | null>(null)
 const skipButtonRef = ref<{ $el?: Element } | null>(null)
+const summaryButtonRef = ref<{ $el?: Element } | null>(null)
 const navigation = useWizardNavigation(scrollContainer)
 const progressModel = store.progressModel
 
@@ -61,14 +63,12 @@ const isSingleSelectFieldStep = computed(
 const currentDescriptorFieldId = computed<DescriptorFieldId | null>(() =>
   currentField.value?.kind === "descriptors" ? currentField.value.id : null,
 )
-const descriptorPickCount = computed(() => {
-  const fieldId = currentDescriptorFieldId.value
-  if (!fieldId) return 0
-  const answer = store.state.session.answers[fieldId]
-  return answer !== undefined && "descriptorIds" in answer
-    ? answer.descriptorIds.length
-    : 0
-})
+const descriptorPickCount = computed(() =>
+  currentDescriptorFieldId.value
+    ? getDescriptorPicks(store.state.session, currentDescriptorFieldId.value)
+        .length
+    : 0,
+)
 const reviewOpen = ref(false)
 
 function optionalText(key: string | undefined): string {
@@ -242,6 +242,13 @@ function handleSkip() {
   void navigation.next()
 }
 
+async function handleReviewClosed() {
+  await nextTick()
+  const summary = summaryButtonRef.value?.$el as HTMLElement | undefined
+  if (summary) summary.focus()
+  else headingRef.value?.focus({ preventScroll: true })
+}
+
 async function handleClearAnswer() {
   const fieldId = currentSingleFieldId.value
   if (!fieldId) return
@@ -391,6 +398,7 @@ onBeforeUnmount(() => {
               v-if="currentDescriptorFieldId"
               v-model:review-open="reviewOpen"
               :field-id="currentDescriptorFieldId"
+              @review-closed="handleReviewClosed"
             />
           </Field>
         </FieldSet>
@@ -407,8 +415,9 @@ onBeforeUnmount(() => {
       <template v-if="currentDescriptorFieldId">
         <Button
           v-if="descriptorPickCount > 0"
+          ref="summaryButtonRef"
           aria-haspopup="dialog"
-          class="h-auto min-h-12 w-full justify-between rounded-card border border-input bg-surface ps-[14px] pe-[14px] text-body font-semibold text-foreground hover:border-muted-foreground hover:bg-surface"
+          class="h-auto min-h-12 w-full justify-between rounded-card border border-input bg-surface ps-3.5 pe-3.5 text-body font-semibold text-foreground hover:border-muted-foreground hover:bg-surface"
           @click="reviewOpen = true"
         >
           {{

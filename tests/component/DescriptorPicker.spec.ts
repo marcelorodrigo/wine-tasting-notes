@@ -23,7 +23,7 @@ function mountPicker(
 }
 
 function wedge(view: ReturnType<typeof mount>, clusterId: string) {
-  const found = view.find(`[data-cluster-open="${clusterId}"]`)
+  const found = view.find(`[data-cluster-id="${clusterId}"]`)
   if (!found.exists()) throw new Error(`Wedge not found: ${clusterId}`)
   return found
 }
@@ -57,7 +57,7 @@ describe("DescriptorPicker wheel", () => {
       (cluster) => cluster.id,
     )
     const rendered = view
-      .findAll("[data-cluster-open]")
+      .findAll("[data-cluster-id]")
       .map((node) => node.attributes("data-cluster-id"))
 
     expect(rendered).toEqual(ids)

@@ -7,11 +7,11 @@ import DescriptorWheel from "@/components/DescriptorWheel.vue"
 import ReviewPicksSheet from "@/components/ReviewPicksSheet.vue"
 import type {
   ClusterDefinition,
-  ClusterId,
   DescriptorFieldId,
   DescriptorId,
   SectionId,
 } from "@/domain/types"
+import { getDescriptorPicks } from "@/domain/session"
 import { isSameAsNoseAvailable } from "@/domain/visibility"
 import { useTastingStore } from "@/stores/tastingSession"
 
@@ -20,7 +20,10 @@ const props = defineProps<{
   reviewOpen: boolean
 }>()
 
-const emit = defineEmits<{ "update:reviewOpen": [open: boolean] }>()
+const emit = defineEmits<{
+  "update:reviewOpen": [open: boolean]
+  reviewClosed: []
+}>()
 
 const store = useTastingStore()
 const { t } = useI18n()
@@ -29,17 +32,14 @@ const colour = computed(() => store.state.session.classification.colour)
 const style = computed(() => store.state.session.classification.style)
 const sectionId = computed(() => props.fieldId.split(".")[0] as SectionId)
 
-const picks = computed<DescriptorId[]>(() => {
-  const answer = store.state.session.answers[props.fieldId]
-  return answer !== undefined && "descriptorIds" in answer
-    ? answer.descriptorIds
-    : []
-})
+const picks = computed<DescriptorId[]>(() =>
+  getDescriptorPicks(store.state.session, props.fieldId),
+)
 const pickSet = computed(() => new Set(picks.value))
 
 const clusterOpen = ref(false)
 const activeCluster = ref<ClusterDefinition | null>(null)
-const lastClusterId = ref<ClusterId | null>(null)
+const lastTrigger = ref<HTMLElement | null>(null)
 const sameAsNoseAnnouncement = ref("")
 
 const showSameAsNose = computed(
@@ -48,20 +48,16 @@ const showSameAsNose = computed(
     isSameAsNoseAvailable(store.state.session),
 )
 
-function openCluster(cluster: ClusterDefinition) {
+function openCluster(cluster: ClusterDefinition, trigger: HTMLElement | null) {
   activeCluster.value = cluster
-  lastClusterId.value = cluster.id
+  lastTrigger.value = trigger
   clusterOpen.value = true
 }
 
 function onClusterClosed() {
-  const id = lastClusterId.value
   activeCluster.value = null
-  if (!id) return
-  const trigger = document.querySelector(`[data-cluster-open="${id}"]`) as
-    | (Element & { focus?: (options?: { preventScroll?: boolean }) => void })
-    | null
-  trigger?.focus?.({ preventScroll: true })
+  lastTrigger.value?.focus?.({ preventScroll: true })
+  lastTrigger.value = null
 }
 
 function applySameAsNose() {
@@ -128,6 +124,7 @@ watch(
       :open="reviewOpen"
       :field-id="fieldId"
       @update:open="emit('update:reviewOpen', $event)"
+      @closed="emit('reviewClosed')"
     />
   </div>
 </template>

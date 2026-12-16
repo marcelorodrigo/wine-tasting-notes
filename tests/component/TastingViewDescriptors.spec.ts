@@ -84,6 +84,24 @@ describe("TastingView descriptor fields", () => {
     expect(dialog.text()).toContain(
       translate("domain.lexicon.descriptors.floral.blossom.label"),
     )
+
+    const summary = view
+      .findAll("button")
+      .find(
+        (button) =>
+          button.text() ===
+          translate("wizard.picker.selectedSummary", { count: 1 }),
+      )!
+    await dialog
+      .findAll("button")
+      .find(
+        (button) =>
+          button.attributes("aria-label") === translate("common.actions.close"),
+      )!
+      .trigger("click")
+    await flushPromises()
+    expect(view.find('[role="dialog"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(summary.element)
   })
 
   it("advances with Next and preserves picks on Back", async () => {

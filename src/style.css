@@ -344,6 +344,11 @@
 .sheet-slide-up {
   animation: sheet-slide-up var(--motion-sheet) var(--ease-slide) both;
 }
+
+/* ui-sdk owns positioning and motion while a dialog presents as a sheet. */
+.sheet-slide-up[data-presentation="sheet"] {
+  animation: none;
+}
 .scrim-fade-in {
   animation: scrim-fade-in var(--motion-scrim) ease both;
 }

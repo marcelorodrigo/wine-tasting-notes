@@ -21,7 +21,9 @@ const props = defineProps<{
   activeClusterId?: ClusterId | null
 }>()
 
-const emit = defineEmits<{ open: [cluster: ClusterDefinition] }>()
+const emit = defineEmits<{
+  open: [cluster: ClusterDefinition, trigger: HTMLElement | null]
+}>()
 
 const { t } = useI18n()
 const hoveredId = ref<ClusterId | null>(null)
@@ -158,13 +160,11 @@ const activeId = computed(
 const sectionLabel = computed(() => t(`domain.sections.${props.sectionId}`))
 
 function activate(cluster: ClusterDefinition, event: Event) {
-  const element = event.currentTarget as {
-    focus?: (options?: { preventScroll?: boolean }) => void
-  } | null
+  const element = event.currentTarget as HTMLElement | null
   if (element && document.activeElement !== element) {
     element.focus?.({ preventScroll: true })
   }
-  emit("open", cluster)
+  emit("open", cluster, element)
 }
 
 function onKeydown(cluster: ClusterDefinition, event: KeyboardEvent) {
@@ -216,7 +216,6 @@ function onKeydown(cluster: ClusterDefinition, event: KeyboardEvent) {
           props.activeClusterId === wedge.cluster.id ? 'true' : 'false'
         "
         :data-cluster-id="wedge.cluster.id"
-        :data-cluster-open="wedge.cluster.id"
         :style="{ '--c': clusterColor(wedge.cluster.id) }"
         @click="activate(wedge.cluster, $event)"
         @keydown.enter="onKeydown(wedge.cluster, $event)"
