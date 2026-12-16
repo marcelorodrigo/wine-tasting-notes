@@ -9,12 +9,14 @@ import {
 } from "@ui-sdk/vue/field"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
+import DescriptorPicker from "@/components/DescriptorPicker.vue"
 import OptionCards from "@/components/OptionCards.vue"
 import type { OptionCardItem } from "@/components/OptionCards.vue"
 import PruneNotice from "@/components/PruneNotice.vue"
 import WizardHeader from "@/components/WizardHeader.vue"
 import { useWizardNavigation } from "@/composables/useWizardNavigation"
 import type {
+  DescriptorFieldId,
   SingleSelectFieldId,
   StepId,
   WineColourId,
@@ -56,6 +58,18 @@ const currentSingleFieldId = computed<SingleSelectFieldId | null>(() =>
 const isSingleSelectFieldStep = computed(
   () => currentSingleFieldId.value !== null,
 )
+const currentDescriptorFieldId = computed<DescriptorFieldId | null>(() =>
+  currentField.value?.kind === "descriptors" ? currentField.value.id : null,
+)
+const descriptorPickCount = computed(() => {
+  const fieldId = currentDescriptorFieldId.value
+  if (!fieldId) return 0
+  const answer = store.state.session.answers[fieldId]
+  return answer !== undefined && "descriptorIds" in answer
+    ? answer.descriptorIds.length
+    : 0
+})
+const reviewOpen = ref(false)
 
 function optionalText(key: string | undefined): string {
   if (!key || !te(key)) return ""
@@ -278,6 +292,7 @@ watch(
   () => store.state.step,
   async () => {
     clearPending()
+    reviewOpen.value = false
     await announceAndFocus()
   },
   { flush: "post" },
@@ -372,43 +387,75 @@ onBeforeUnmount(() => {
               @update:model-value="handleUpdateSelection"
               @activate="handleActivate"
             />
+            <DescriptorPicker
+              v-if="currentDescriptorFieldId"
+              v-model:review-open="reviewOpen"
+              :field-id="currentDescriptorFieldId"
+            />
           </Field>
         </FieldSet>
       </div>
     </main>
     <div
-      v-if="isClassificationStep || isSingleSelectFieldStep"
+      v-if="
+        isClassificationStep ||
+        isSingleSelectFieldStep ||
+        currentDescriptorFieldId
+      "
       class="flex flex-none flex-col gap-2 border-t border-border bg-background ps-4 pe-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))]"
     >
-      <Button
-        v-if="isClassificationStep && pruneNotice"
-        class="h-auto min-h-12 w-full rounded-card border border-primary bg-primary ps-4 pe-4 text-body font-semibold text-primary-foreground hover:bg-primary-hover"
-        :pending-announcement="t('common.pending.loading')"
-        @click="handleNext"
-      >
-        {{ t("common.actions.next") }}
-      </Button>
-      <Button
-        v-else-if="isSingleSelectFieldStep && selectedOptionId === null"
-        ref="skipButtonRef"
-        class="h-auto min-h-12 w-full rounded-card border border-input bg-surface ps-4 pe-4 text-body font-semibold text-foreground hover:border-muted-foreground hover:bg-surface"
-        @click="handleSkip"
-      >
-        {{ t("common.actions.skip") }}
-      </Button>
+      <template v-if="currentDescriptorFieldId">
+        <Button
+          v-if="descriptorPickCount > 0"
+          aria-haspopup="dialog"
+          class="h-auto min-h-12 w-full justify-between rounded-card border border-input bg-surface ps-[14px] pe-[14px] text-body font-semibold text-foreground hover:border-muted-foreground hover:bg-surface"
+          @click="reviewOpen = true"
+        >
+          {{
+            t("wizard.picker.selectedSummary", {
+              count: descriptorPickCount,
+            })
+          }}
+        </Button>
+        <Button
+          class="h-auto min-h-12 w-full rounded-card border border-primary bg-primary ps-4 pe-4 text-body font-semibold text-primary-foreground hover:bg-primary-hover"
+          :pending-announcement="t('common.pending.loading')"
+          @click="handleNext"
+        >
+          {{ t("common.actions.next") }}
+        </Button>
+      </template>
       <template v-else>
         <Button
-          v-if="isSingleSelectFieldStep"
-          class="h-auto min-h-11 self-end rounded-control border-0 bg-transparent ps-2 pe-2 text-body font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground"
-          @click="handleClearAnswer"
+          v-if="isClassificationStep && pruneNotice"
+          class="h-auto min-h-12 w-full rounded-card border border-primary bg-primary ps-4 pe-4 text-body font-semibold text-primary-foreground hover:bg-primary-hover"
+          :pending-announcement="t('common.pending.loading')"
+          @click="handleNext"
         >
-          {{ t("common.actions.clearAnswer") }}
+          {{ t("common.actions.next") }}
         </Button>
-        <p
-          class="flex min-h-12 items-center justify-center text-center text-caption text-muted-foreground"
+        <Button
+          v-else-if="isSingleSelectFieldStep && selectedOptionId === null"
+          ref="skipButtonRef"
+          class="h-auto min-h-12 w-full rounded-card border border-input bg-surface ps-4 pe-4 text-body font-semibold text-foreground hover:border-muted-foreground hover:bg-surface"
+          @click="handleSkip"
         >
-          {{ t("wizard.dock.tapToContinue") }}
-        </p>
+          {{ t("common.actions.skip") }}
+        </Button>
+        <template v-else>
+          <Button
+            v-if="isSingleSelectFieldStep"
+            class="h-auto min-h-11 self-end rounded-control border-0 bg-transparent ps-2 pe-2 text-body font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground"
+            @click="handleClearAnswer"
+          >
+            {{ t("common.actions.clearAnswer") }}
+          </Button>
+          <p
+            class="flex min-h-12 items-center justify-center text-center text-caption text-muted-foreground"
+          >
+            {{ t("wizard.dock.tapToContinue") }}
+          </p>
+        </template>
       </template>
     </div>
   </div>

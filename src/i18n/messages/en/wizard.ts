@@ -40,6 +40,21 @@ export default {
       body: "This clears all your answers and returns to the first question.",
     },
   },
+  picker: {
+    selectedSummary: "Selected — {count} · Review picks ›",
+    reviewPicks: "Review picks",
+    selectionEyebrow: "{count} selected",
+    clusterSuggestion: "Suggested for {style}",
+    hubCount: "{count} picked",
+    remove: "Remove {descriptor}",
+    removeWithCluster: "Remove {descriptor} ({cluster})",
+    clearAll: "Clear all",
+    reviewEmpty: "No picks yet. Pick a group on the wheel to add descriptors.",
+  },
+  sameAsNose: {
+    label: "Same as nose",
+    copied: "Copied 1 nose pick. | Copied {count} nose picks.",
+  },
   results: {
     heading: "Tasting note",
   },
