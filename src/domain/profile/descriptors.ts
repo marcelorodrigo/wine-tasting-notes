@@ -1,4 +1,9 @@
-import type { CategoryId, Lexicon, MessageTranslator } from "@/domain/types"
+import type {
+  CategoryDefinition,
+  CategoryId,
+  Lexicon,
+  MessageTranslator,
+} from "@/domain/types"
 
 export interface DescriptorGroup {
   categoryId: CategoryId
@@ -16,7 +21,41 @@ export function joinNoteList(
     return t("note.list.two", { a: items[0], b: items[1] })
   }
   const head = items.slice(0, -1).join(t("note.list.separator"))
-  return t("note.list.two", { a: head, b: items[items.length - 1] })
+  return t("note.list.two", {
+    a: head,
+    b: items.at(-1) ?? "",
+  })
+}
+
+function stripTrailingParenthetical(label: string): string {
+  if (!label.endsWith(")")) return label
+  const openIndex = label.lastIndexOf("(")
+  if (openIndex === -1) return label
+  return label.slice(0, openIndex).trimEnd()
+}
+
+function formatDescriptorLabel(labelKey: string, t: MessageTranslator): string {
+  // Note prose omits trailing synonym qualifiers such as "(capsicum)".
+  return stripTrailingParenthetical(t(labelKey))
+}
+
+function collectCategoryLabels(
+  category: CategoryDefinition,
+  selected: Set<string>,
+  t: MessageTranslator,
+): string[] {
+  const labels: string[] = []
+  const seenLabels = new Set<string>()
+  for (const cluster of category.clusters) {
+    for (const descriptor of cluster.descriptors) {
+      if (!selected.has(descriptor.id)) continue
+      const label = formatDescriptorLabel(descriptor.labelKey, t)
+      if (seenLabels.has(label)) continue
+      seenLabels.add(label)
+      labels.push(label)
+    }
+  }
+  return labels
 }
 
 export function groupDescriptorsByCategory(
@@ -29,25 +68,13 @@ export function groupDescriptorsByCategory(
   const groups: DescriptorGroup[] = []
 
   for (const category of lexicon.categories) {
-    const labels: string[] = []
-    const seenLabels = new Set<string>()
-    for (const cluster of category.clusters) {
-      for (const descriptor of cluster.descriptors) {
-        if (!selected.has(descriptor.id)) continue
-        // Note prose omits trailing synonym qualifiers such as "(capsicum)".
-        const label = t(descriptor.labelKey).replace(/\s*\([^)]*\)$/, "")
-        if (seenLabels.has(label)) continue
-        seenLabels.add(label)
-        labels.push(label)
-      }
-    }
-    if (labels.length > 0) {
-      groups.push({
-        categoryId: category.id,
-        categoryLabel: t(category.labelKey).toLocaleLowerCase(locale),
-        descriptors: labels,
-      })
-    }
+    const labels = collectCategoryLabels(category, selected, t)
+    if (labels.length === 0) continue
+    groups.push({
+      categoryId: category.id,
+      categoryLabel: t(category.labelKey).toLocaleLowerCase(locale),
+      descriptors: labels,
+    })
   }
 
   return groups

@@ -54,7 +54,7 @@ export function getProgressModel(
   const visibleSteps = getVisibleSteps(classification)
   const total = visibleSteps.length
   const currentIndex = visibleSteps.indexOf(step)
-  const safeIndex = currentIndex >= 0 ? currentIndex : 0
+  const safeIndex = Math.max(0, currentIndex)
   const sectionId = sectionOf(step)
   const currentSectionIndex = sectionOrder.indexOf(sectionId)
 
@@ -63,24 +63,20 @@ export function getProgressModel(
 
   const currentSectionSteps = sectionSteps(sectionId)
   const sectionPosition = currentSectionSteps.indexOf(step) + 1
-  const safeSectionPosition = sectionPosition > 0 ? sectionPosition : 1
+  const safeSectionPosition = Math.max(1, sectionPosition)
   const sectionTotal = currentSectionSteps.length
 
   const segments = sectionOrder.map((id): ProgressSegment => {
     const count = sectionSteps(id).length
     const index = sectionOrder.indexOf(id)
-    const status: ProgressSegmentStatus =
-      index < currentSectionIndex
-        ? "completed"
-        : index === currentSectionIndex
-          ? "current"
-          : "upcoming"
-    const fillPercent =
-      status === "completed"
-        ? 100
-        : status === "current"
-          ? (safeSectionPosition / sectionTotal) * 100
-          : 0
+    let status: ProgressSegmentStatus = "upcoming"
+    if (index < currentSectionIndex) status = "completed"
+    else if (index === currentSectionIndex) status = "current"
+    let fillPercent = 0
+    if (status === "completed") fillPercent = 100
+    else if (status === "current") {
+      fillPercent = (safeSectionPosition / sectionTotal) * 100
+    }
     return {
       id,
       labelKey: `domain.sections.${id}`,
