@@ -322,3 +322,244 @@ test.describe("Wizard classification", () => {
     expect(await scan()).toEqual([])
   })
 })
+
+test.describe("Wizard single-select fields", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({
+      colorScheme: "light",
+      reducedMotion: "no-preference",
+    })
+  })
+
+  test("walks reachable single-select fields with Skip, Clear answer, cues, swatches, keyboard, and Back", async ({
+    page,
+  }) => {
+    await startTasting(page)
+    await optionCard(page, "Still").click()
+    await optionCard(page, "Red").click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clarity")
+
+    const progress = page.getByRole("progressbar", { name: "Tasting progress" })
+    await expect(progress).toHaveAttribute(
+      "aria-valuetext",
+      "Appearance, question 1 of 3; 3 of 17 complete",
+    )
+    await expect(page.locator("body")).toContainText("Appearance · Clarity")
+    await expect(page.locator("body")).toContainText("Optional")
+    await expect(page.locator("body")).toContainText("Skip")
+    await expect(
+      page.getByRole("button", { name: "Clear answer" }),
+    ).toHaveCount(0)
+    await expect(page.getByRole("radio", { name: /^hazy/ })).toContainText(
+      "faulty?",
+    )
+    await expect(page.getByRole("radio", { name: "clear" })).not.toContainText(
+      "faulty?",
+    )
+
+    await page.getByRole("button", { name: "Skip" }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Intensity",
+    )
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
+    await expect(page.locator("[data-step-announcement]")).toHaveText(
+      "Appearance, question 2 of 3",
+    )
+    await expect(progress).toHaveAttribute(
+      "aria-valuetext",
+      "Appearance, question 2 of 3; 4 of 17 complete",
+    )
+
+    await page.getByRole("button", { name: "Back" }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clarity")
+    await expect(page.getByRole("radio", { checked: true })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Skip" })).toBeVisible()
+
+    await page.getByRole("radio", { name: /^hazy/ }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Intensity",
+    )
+    await page.getByRole("button", { name: "Back" }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clarity")
+    await expect(page.getByRole("radio", { name: /^hazy/ })).toBeChecked()
+    await expect(page.getByRole("radio", { name: /^hazy/ })).toContainText(
+      "faulty?",
+    )
+    await expect(
+      page.getByRole("button", { name: "Clear answer" }),
+    ).toBeVisible()
+    await expect(page.locator("body")).toContainText(
+      "Tap an option to continue",
+    )
+    await expect(page.getByRole("button", { name: "Skip" })).toHaveCount(0)
+
+    await page.getByRole("button", { name: "Clear answer" }).click()
+    await expect(page.getByRole("radio", { checked: true })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Skip" })).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Clear answer" }),
+    ).toHaveCount(0)
+
+    await page.getByRole("radio", { name: /^hazy/ }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Intensity",
+    )
+    await optionCard(page, "deep").click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Colour")
+
+    const colourRadios = page.getByRole("radio")
+    await expect(colourRadios).toHaveCount(5)
+    await expect(page.getByRole("radio", { name: "purple" })).toContainText(
+      "purple",
+    )
+    const swatches = page.locator("[data-swatch]")
+    await expect(swatches).toHaveCount(5)
+    await expect(swatches.first()).toHaveCSS(
+      "background-color",
+      "rgb(122, 46, 95)",
+    )
+
+    const purple = optionCard(page, "purple")
+    const ruby = optionCard(page, "ruby")
+    await purple.focus()
+    await page.keyboard.press("ArrowDown")
+    await expect(ruby).toBeChecked()
+    await page.waitForTimeout(600)
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Colour")
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Condition",
+    )
+    await expect(page.getByRole("radio", { name: /^unclean/ })).toContainText(
+      "faulty?",
+    )
+    await expect(progress).toHaveAttribute(
+      "aria-valuetext",
+      "Nose, question 1 of 3; 6 of 17 complete",
+    )
+
+    await optionCard(page, "clean").click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Intensity",
+    )
+    await page.getByRole("button", { name: "Skip" }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Aroma characteristics",
+    )
+  })
+
+  test("restores a scrolled Appearance colour screen on Back", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 300 })
+    await startTasting(page)
+    await optionCard(page, "Still").click()
+    await optionCard(page, "Red").click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clarity")
+    await page.getByRole("button", { name: "Skip" }).click()
+    await page.getByRole("button", { name: "Skip" }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Colour")
+
+    const main = page.locator("main")
+    const ruby = optionCard(page, "ruby")
+    await ruby.focus()
+    await page.evaluate(() => {
+      document.querySelector("main")!.scrollTop = 60
+    })
+    const saved = await main.evaluate((element) => element.scrollTop)
+    expect(saved).toBeGreaterThan(0)
+
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Condition",
+    )
+    await expect(main).toHaveJSProperty("scrollTop", 0)
+
+    await page.getByRole("button", { name: "Back" }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Colour")
+    expect(await main.evaluate((element) => element.scrollTop)).toBe(saved)
+    await expect(optionCard(page, "ruby")).toBeChecked()
+  })
+
+  test("swaps instantly on single-select fields under reduced motion", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await startTasting(page)
+    await optionCard(page, "Still").click()
+    await optionCard(page, "Red").click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clarity")
+
+    await optionCard(page, "clear").click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Intensity",
+    )
+    await expect(page.locator(".screen-transition")).toHaveCSS(
+      "animation-name",
+      "none",
+    )
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
+    await expect(page.locator("[data-step-announcement]")).toHaveText(
+      "Appearance, question 2 of 3",
+    )
+  })
+
+  test("has no serious or critical axe violations on single-select fields in both themes", async ({
+    page,
+  }) => {
+    const scan = async () => {
+      const results = await new AxeBuilder({ page }).analyze()
+      return results.violations.filter(
+        (violation) =>
+          violation.impact === "serious" || violation.impact === "critical",
+      )
+    }
+
+    await startTasting(page)
+    await optionCard(page, "Still").click()
+    await optionCard(page, "Red").click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clarity")
+    await waitForScreenAnimation(page)
+    expect(await scan()).toEqual([])
+
+    const boxes = await page
+      .locator('button, [role="radio"]')
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const rect = element.getBoundingClientRect()
+          return { width: rect.width, height: rect.height }
+        }),
+      )
+    for (const box of boxes) {
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+    }
+
+    await page.getByRole("button", { name: "Switch to dark theme" }).click()
+    await page.waitForTimeout(500)
+    expect(await scan()).toEqual([])
+    await page.getByRole("button", { name: "Switch to light theme" }).click()
+    await page.waitForTimeout(500)
+
+    await page.getByRole("button", { name: "Skip" }).click()
+    await page.getByRole("button", { name: "Skip" }).click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Colour")
+    await waitForScreenAnimation(page)
+    expect(await scan()).toEqual([])
+    await page.getByRole("button", { name: "Switch to dark theme" }).click()
+    await page.waitForTimeout(500)
+    expect(await scan()).toEqual([])
+    await page.getByRole("button", { name: "Switch to light theme" }).click()
+    await page.waitForTimeout(500)
+
+    await optionCard(page, "garnet").click()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Condition",
+    )
+    await waitForScreenAnimation(page)
+    expect(await scan()).toEqual([])
+    await page.getByRole("button", { name: "Switch to dark theme" }).click()
+    await page.waitForTimeout(500)
+    expect(await scan()).toEqual([])
+  })
+})

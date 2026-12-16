@@ -25,6 +25,14 @@ function option(wrapper: ReturnType<typeof mount>, label: string) {
   return found
 }
 
+function optionStartingWith(wrapper: ReturnType<typeof mount>, label: string) {
+  const found = wrapper
+    .findAll('[role="radio"]')
+    .find((radio) => radio.text().startsWith(label))
+  if (!found) throw new Error(`Option not found: ${label}`)
+  return found
+}
+
 function setReducedMotion(matches: boolean) {
   vi.stubGlobal(
     "matchMedia",
@@ -448,6 +456,402 @@ describe("Tasting view", () => {
       classification: { style: null, colour: null },
       answers: {},
       sameAsNoseUsed: false,
+    })
+  })
+
+  const singleSelectFields: Array<{
+    id: string
+    colour: "white" | "rose" | "red"
+    section: string
+    title: string
+    options: string[]
+    cues?: Record<string, string>
+  }> = [
+    {
+      id: "appearance.clarity",
+      colour: "red",
+      section: "Appearance",
+      title: "Clarity",
+      options: ["clear", "hazy"],
+      cues: { hazy: "faulty?" },
+    },
+    {
+      id: "appearance.intensity",
+      colour: "red",
+      section: "Appearance",
+      title: "Intensity",
+      options: ["pale", "medium", "deep"],
+    },
+    {
+      id: "appearance.colour",
+      colour: "red",
+      section: "Appearance",
+      title: "Colour",
+      options: ["purple", "ruby", "garnet", "tawny", "brown"],
+    },
+    {
+      id: "nose.condition",
+      colour: "red",
+      section: "Nose",
+      title: "Condition",
+      options: ["clean", "unclean"],
+      cues: { unclean: "faulty?" },
+    },
+    {
+      id: "nose.intensity",
+      colour: "red",
+      section: "Nose",
+      title: "Intensity",
+      options: ["light", "medium", "pronounced"],
+    },
+    {
+      id: "palate.sweetness",
+      colour: "red",
+      section: "Palate",
+      title: "Sweetness",
+      options: ["dry", "off-dry", "medium", "sweet"],
+    },
+    {
+      id: "palate.acidity",
+      colour: "red",
+      section: "Palate",
+      title: "Acidity",
+      options: ["low", "medium", "high"],
+    },
+    {
+      id: "palate.tannin",
+      colour: "red",
+      section: "Palate",
+      title: "Tannin",
+      options: ["low", "medium", "high"],
+    },
+    {
+      id: "palate.alcohol",
+      colour: "red",
+      section: "Palate",
+      title: "Alcohol",
+      options: ["low", "medium", "high"],
+    },
+    {
+      id: "palate.body",
+      colour: "red",
+      section: "Palate",
+      title: "Body",
+      options: ["light", "medium", "full"],
+    },
+    {
+      id: "palate.flavourIntensity",
+      colour: "red",
+      section: "Palate",
+      title: "Flavour intensity",
+      options: ["light", "medium", "pronounced"],
+    },
+    {
+      id: "palate.finish",
+      colour: "red",
+      section: "Palate",
+      title: "Finish",
+      options: ["short", "medium", "long"],
+    },
+    {
+      id: "conclusions.qualityLevel",
+      colour: "red",
+      section: "Conclusions",
+      title: "Quality level",
+      options: [
+        "faulty",
+        "poor",
+        "acceptable",
+        "good",
+        "very good",
+        "outstanding",
+      ],
+    },
+  ]
+
+  for (const field of singleSelectFields) {
+    it(`renders the ${field.id} single-select screen in unanswered state`, async () => {
+      store.setStyle("still")
+      store.setColour(field.colour)
+      store.state.step = field.id as typeof store.state.step
+      const view = mountTasting()
+      await flushPromises()
+
+      expect(view.get("h1").text()).toBe(field.title)
+      expect(view.text()).toContain(`${field.section} · ${field.title}`)
+      expect(view.text()).toContain("Optional")
+      expect(view.find('[data-slot="field-description"]').exists()).toBe(false)
+      expect(view.findAll('[data-slot="radio-indicator"]')).toHaveLength(0)
+
+      const radios = view.findAll('[role="radio"]')
+      expect(radios).toHaveLength(field.options.length)
+      field.options.forEach((label, index) => {
+        const cue = field.cues?.[label]
+        expect(radios[index].text()).toBe(cue ? `${label}${cue}` : label)
+        if (cue) {
+          expect(radios[index].find(".text-caption").text()).toBe(cue)
+        } else {
+          expect(radios[index].find(".text-caption").exists()).toBe(false)
+        }
+      })
+
+      const skip = view
+        .findAll("button")
+        .find((button) => button.text() === "Skip")
+      expect(skip).toBeDefined()
+      expect(
+        view
+          .findAll("button")
+          .some((button) => button.text() === "Clear answer"),
+      ).toBe(false)
+      expect(view.text()).not.toContain("Tap an option to continue")
+    })
+  }
+
+  it("renders the Appearance colour palette and swatches for each Wine colour", async () => {
+    const palettes = {
+      white: ["lemon-green", "lemon", "gold", "amber", "brown"],
+      rose: ["pink", "pink-orange", "orange"],
+      red: ["purple", "ruby", "garnet", "tawny", "brown"],
+    } as const
+
+    for (const [colour, expected] of Object.entries(palettes)) {
+      store.reset()
+      store.setStyle("still")
+      store.setColour(colour as keyof typeof palettes)
+      store.state.step = "appearance.colour"
+      const view = mountTasting()
+      await flushPromises()
+
+      const radios = view.findAll('[role="radio"]')
+      expect(radios.map((radio) => radio.text())).toEqual(expected)
+      radios.forEach((radio, index) => {
+        const swatch = radio.get("[data-swatch]")
+        expect(swatch.attributes("style")).toContain(
+          `--color-wine-${colour}-${expected[index]}`,
+        )
+      })
+      view.unmount()
+      wrapper = undefined
+    }
+  })
+
+  it("skips an unanswered optional field without storing an answer and announces the next step", async () => {
+    store.setStyle("still")
+    store.setColour("red")
+    store.state.step = "appearance.clarity"
+    const view = mountTasting()
+    await flushPromises()
+
+    const skip = view
+      .findAll("button")
+      .find((button) => button.text() === "Skip")!
+    await skip.trigger("click")
+    await flushPromises()
+
+    expect(store.state.step).toBe("appearance.intensity")
+    expect(store.state.session.answers["appearance.clarity"]).toBeUndefined()
+    expect(view.get("h1").text()).toBe("Intensity")
+    expect(document.activeElement).toBe(view.get("h1").element)
+    expect(view.get("[data-step-announcement]").text()).toBe(
+      "Appearance, question 2 of 3",
+    )
+  })
+
+  it("auto-advances on explicit field activation after the choice pop and re-activation advances again", async () => {
+    vi.useFakeTimers()
+    store.setStyle("still")
+    store.setColour("red")
+    store.state.step = "appearance.clarity"
+    const view = mountTasting()
+    await flushPromises()
+
+    await option(view, "clear").trigger("click")
+    await flushPromises()
+
+    expect(store.state.session.answers["appearance.clarity"]).toEqual({
+      fieldId: "appearance.clarity",
+      optionId: "clear",
+    })
+    expect(option(view, "clear").classes()).toContain("choice-pop")
+    expect(store.state.step).toBe("appearance.clarity")
+
+    vi.advanceTimersByTime(450)
+    await flushPromises()
+    expect(store.state.step).toBe("appearance.intensity")
+
+    await view.get('button[aria-label="Back"]').trigger("click")
+    await flushPromises()
+    expect(store.state.step).toBe("appearance.clarity")
+    expect(option(view, "clear").attributes("aria-checked")).toBe("true")
+
+    await option(view, "clear").trigger("click")
+    await flushPromises()
+    expect(option(view, "clear").classes()).toContain("choice-pop")
+    vi.advanceTimersByTime(450)
+    await flushPromises()
+    expect(store.state.step).toBe("appearance.intensity")
+  })
+
+  it("changes a field selection with arrow keys without advancing, then advances on activation", async () => {
+    vi.useFakeTimers()
+    store.setStyle("still")
+    store.setColour("red")
+    store.state.step = "palate.acidity"
+    const view = mountTasting()
+    await flushPromises()
+
+    const low = option(view, "low")
+    ;(low.element as HTMLElement).focus()
+    await low.trigger("keydown", { key: "ArrowDown" })
+    await flushPromises()
+    vi.advanceTimersByTime(600)
+    await flushPromises()
+
+    expect(store.state.step).toBe("palate.acidity")
+    expect(store.state.session.answers["palate.acidity"]).toEqual({
+      fieldId: "palate.acidity",
+      optionId: "medium",
+    })
+    expect(option(view, "medium").attributes("aria-checked")).toBe("true")
+    expect(view.find(".choice-pop").exists()).toBe(false)
+
+    await option(view, "medium").trigger("keydown", { key: "Enter" })
+    await flushPromises()
+    vi.advanceTimersByTime(450)
+    await flushPromises()
+    expect(store.state.step).toBe("palate.tannin")
+  })
+
+  it("clears an answered optional field back to the unanswered Skip state", async () => {
+    store.setStyle("still")
+    store.setColour("red")
+    store.answerSingle("appearance.clarity", "clear")
+    store.state.step = "appearance.clarity"
+    const view = mountTasting()
+    await flushPromises()
+
+    expect(option(view, "clear").attributes("aria-checked")).toBe("true")
+    expect(view.text()).toContain("Clear answer")
+    expect(view.text()).toContain("Tap an option to continue")
+    expect(
+      view.findAll("button").some((button) => button.text() === "Skip"),
+    ).toBe(false)
+
+    const clear = view
+      .findAll("button")
+      .find((button) => button.text() === "Clear answer")!
+    await clear.trigger("click")
+    await flushPromises()
+
+    expect(store.state.session.answers["appearance.clarity"]).toBeUndefined()
+    expect(store.state.step).toBe("appearance.clarity")
+    expect(view.findAll('[role="radio"][aria-checked="true"]')).toHaveLength(0)
+    expect(
+      view.findAll("button").some((button) => button.text() === "Skip"),
+    ).toBe(true)
+    expect(view.text()).not.toContain("Clear answer")
+    expect(view.text()).not.toContain("Tap an option to continue")
+  })
+
+  it("swaps field screens instantly under reduced motion without the choice pop", async () => {
+    setReducedMotion(true)
+    store.setStyle("still")
+    store.setColour("red")
+    store.state.step = "appearance.clarity"
+    const view = mountTasting()
+    await flushPromises()
+
+    await optionStartingWith(view, "hazy").trigger("click")
+    await flushPromises()
+
+    expect(store.state.step).toBe("appearance.intensity")
+    expect(view.get("h1").text()).toBe("Intensity")
+    expect(view.find(".choice-pop").exists()).toBe(false)
+    expect(document.activeElement).toBe(view.get("h1").element)
+  })
+
+  it("hides Tannin for White and Rosé and shows it for Red with matching totals", async () => {
+    store.setStyle("still")
+    store.setColour("white")
+    store.state.step = "palate.acidity"
+    let view = mountTasting()
+    await flushPromises()
+    expect(view.text()).toContain("16")
+    await view
+      .findAll("button")
+      .find((button) => button.text() === "Skip")!
+      .trigger("click")
+    await flushPromises()
+    expect(store.state.step).toBe("palate.alcohol")
+    expect(view.get("h1").text()).toBe("Alcohol")
+    view.unmount()
+    wrapper = undefined
+
+    store.reset()
+    store.setStyle("still")
+    store.setColour("red")
+    store.state.step = "palate.acidity"
+    view = mountTasting()
+    await flushPromises()
+    expect(view.text()).toContain("17")
+    await view
+      .findAll("button")
+      .find((button) => button.text() === "Skip")!
+      .trigger("click")
+    await flushPromises()
+    expect(store.state.step).toBe("palate.tannin")
+    expect(view.get("h1").text()).toBe("Tannin")
+  })
+
+  it("keeps Conclusions independent of fault answers and records faulty without banners", async () => {
+    vi.useFakeTimers()
+    store.setStyle("still")
+    store.setColour("red")
+    store.answerSingle("appearance.clarity", "hazy")
+    store.answerSingle("nose.condition", "unclean")
+    store.answerSingle("conclusions.qualityLevel", "good")
+    store.state.step = "conclusions.qualityLevel"
+    const view = mountTasting()
+    await flushPromises()
+
+    expect(option(view, "good").attributes("aria-checked")).toBe("true")
+    expect(view.find('[role="alert"]').exists()).toBe(false)
+    expect(view.find('[role="dialog"]').exists()).toBe(false)
+    expect(view.text()).not.toContain("faulty?")
+
+    await option(view, "faulty").trigger("click")
+    await flushPromises()
+    vi.advanceTimersByTime(450)
+    await flushPromises()
+
+    expect(store.state.session.answers["conclusions.qualityLevel"]).toEqual({
+      fieldId: "conclusions.qualityLevel",
+      optionId: "faulty",
+    })
+    expect(store.state.session.answers["appearance.clarity"]).toEqual({
+      fieldId: "appearance.clarity",
+      optionId: "hazy",
+    })
+    expect(store.state.session.answers["nose.condition"]).toEqual({
+      fieldId: "nose.condition",
+      optionId: "unclean",
+    })
+  })
+
+  it("keeps Quality level unchanged when hazy or unclean is chosen", async () => {
+    store.setStyle("still")
+    store.setColour("red")
+    store.answerSingle("conclusions.qualityLevel", "very-good")
+    store.state.step = "appearance.clarity"
+    const view = mountTasting()
+    await flushPromises()
+
+    await optionStartingWith(view, "hazy").trigger("click")
+    await flushPromises()
+    expect(store.state.session.answers["conclusions.qualityLevel"]).toEqual({
+      fieldId: "conclusions.qualityLevel",
+      optionId: "very-good",
     })
   })
 })

@@ -14,7 +14,13 @@ import type { OptionCardItem } from "@/components/OptionCards.vue"
 import PruneNotice from "@/components/PruneNotice.vue"
 import WizardHeader from "@/components/WizardHeader.vue"
 import { useWizardNavigation } from "@/composables/useWizardNavigation"
-import type { StepId, WineColourId, WineStyleId } from "@/domain/types"
+import type {
+  SingleSelectFieldId,
+  StepId,
+  WineColourId,
+  WineStyleId,
+} from "@/domain/types"
+import { getVisibleOptions } from "@/domain/visibility"
 import { useTastingStore } from "@/stores/tastingSession"
 
 const FALLBACK_CHOICE_POP_MS = 450
@@ -28,7 +34,7 @@ const STYLE_ORDER: readonly WineStyleId[] = [
 const COLOUR_ORDER: readonly WineColourId[] = ["white", "rose", "red"]
 
 const store = useTastingStore()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const scrollContainer = ref<HTMLElement | null>(null)
 const headingRef = ref<HTMLElement | null>(null)
 const navigation = useWizardNavigation(scrollContainer)
@@ -43,6 +49,17 @@ const isColourStep = computed(
 const isClassificationStep = computed(
   () => isStyleStep.value || isColourStep.value,
 )
+const currentSingleFieldId = computed<SingleSelectFieldId | null>(() =>
+  currentField.value?.kind === "single" ? currentField.value.id : null,
+)
+const isSingleSelectFieldStep = computed(
+  () => currentSingleFieldId.value !== null,
+)
+
+function optionalText(key: string | undefined): string {
+  if (!key || !te(key)) return ""
+  return t(key)
+}
 
 const sectionId = computed(() => {
   if (isClassificationStep.value) return "classification"
@@ -58,8 +75,7 @@ const questionTitle = computed(() => {
 const questionHint = computed(() => {
   if (isStyleStep.value) return t("wizard.classification.style.hint")
   if (isColourStep.value) return t("wizard.classification.colour.hint")
-  const field = currentField.value
-  return field?.hintKey ? t(field.hintKey) : ""
+  return optionalText(currentField.value?.hintKey)
 })
 
 const eyebrow = computed(() =>
@@ -88,12 +104,30 @@ const options = computed<OptionCardItem[]>(() => {
       label: t(`domain.colours.${id}`),
     }))
   }
-  return []
+  const field = currentField.value
+  if (!field || field.kind !== "single") return []
+  const colour = store.state.session.classification.colour
+  return getVisibleOptions(field, colour).map((option) => {
+    const item: OptionCardItem = {
+      id: option.id,
+      label: t(option.labelKey),
+    }
+    const cue = optionalText(option.hintKey)
+    if (cue) item.cue = cue
+    if (field.id === "appearance.colour" && colour) {
+      item.swatch = `var(--color-wine-${colour}-${option.id})`
+    }
+    return item
+  })
 })
 
 const selectedOptionId = computed<string | null>(() => {
   if (isStyleStep.value) return store.state.session.classification.style
   if (isColourStep.value) return store.state.session.classification.colour
+  const fieldId = currentSingleFieldId.value
+  if (!fieldId) return null
+  const answer = store.state.session.answers[fieldId]
+  if (answer && "optionId" in answer) return answer.optionId
   return null
 })
 
@@ -149,6 +183,9 @@ function clearPending() {
 function applySelection(optionId: string) {
   if (isStyleStep.value) store.setStyle(optionId as WineStyleId)
   else if (isColourStep.value) store.setColour(optionId as WineColourId)
+  else if (currentSingleFieldId.value) {
+    store.answerSingle(currentSingleFieldId.value, optionId)
+  }
 }
 
 function handleUpdateSelection(optionId: string) {
@@ -159,7 +196,7 @@ function handleUpdateSelection(optionId: string) {
 
 function handleActivate(optionId: string) {
   if (pendingChoice.value) return
-  if (!isClassificationStep.value) return
+  if (!isClassificationStep.value && !isSingleSelectFieldStep.value) return
   if (optionId !== selectedOptionId.value) applySelection(optionId)
 
   const pausedForPrune = isColourStep.value && store.state.pruneNotice !== null
@@ -183,6 +220,18 @@ function handleActivate(optionId: string) {
 function handleNext() {
   clearPending()
   void navigation.next()
+}
+
+function handleSkip() {
+  clearPending()
+  void navigation.next()
+}
+
+function handleClearAnswer() {
+  const fieldId = currentSingleFieldId.value
+  if (!fieldId) return
+  clearPending()
+  store.clearAnswer(fieldId)
 }
 
 function handleBack() {
@@ -325,23 +374,38 @@ onBeforeUnmount(() => {
       </div>
     </main>
     <div
-      v-if="isClassificationStep"
-      class="flex-none border-t border-border bg-background ps-4 pe-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))]"
+      v-if="isClassificationStep || isSingleSelectFieldStep"
+      class="flex flex-none flex-col gap-2 border-t border-border bg-background ps-4 pe-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))]"
     >
       <Button
-        v-if="pruneNotice"
+        v-if="isClassificationStep && pruneNotice"
         class="h-auto min-h-12 w-full rounded-card border border-primary bg-primary ps-4 pe-4 text-body font-semibold text-primary-foreground hover:bg-primary-hover"
         :pending-announcement="t('common.pending.loading')"
         @click="handleNext"
       >
         {{ t("common.actions.next") }}
       </Button>
-      <p
-        v-else
-        class="flex min-h-12 items-center justify-center text-center text-caption text-muted-foreground"
+      <Button
+        v-else-if="isSingleSelectFieldStep && selectedOptionId === null"
+        class="h-auto min-h-12 w-full rounded-card border border-input bg-surface ps-4 pe-4 text-body font-semibold text-foreground hover:border-muted-foreground hover:bg-surface"
+        @click="handleSkip"
       >
-        {{ t("wizard.dock.tapToContinue") }}
-      </p>
+        {{ t("common.actions.skip") }}
+      </Button>
+      <template v-else>
+        <Button
+          v-if="isSingleSelectFieldStep"
+          class="h-auto min-h-11 self-end rounded-control border-0 bg-transparent ps-2 pe-2 text-body font-semibold text-muted-foreground hover:bg-transparent hover:text-foreground"
+          @click="handleClearAnswer"
+        >
+          {{ t("common.actions.clearAnswer") }}
+        </Button>
+        <p
+          class="flex min-h-12 items-center justify-center text-center text-caption text-muted-foreground"
+        >
+          {{ t("wizard.dock.tapToContinue") }}
+        </p>
+      </template>
     </div>
   </div>
 </template>

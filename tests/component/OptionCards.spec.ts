@@ -129,4 +129,30 @@ describe("OptionCards", () => {
     await cards.setProps({ poppingOptionId: null })
     expect(cards.find(".choice-pop").exists()).toBe(false)
   })
+
+  it("renders a leading wine swatch when an option supplies one", () => {
+    const cards = mountCards({ modelValue: "ruby" })
+    expect(cards.findAll("[data-swatch]")).toHaveLength(0)
+
+    wrapper?.unmount()
+    wrapper = mount(OptionCards, {
+      props: {
+        options: [
+          {
+            id: "ruby",
+            label: "ruby",
+            swatch: "var(--color-wine-red-ruby)",
+          },
+        ],
+        modelValue: null,
+      },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    })
+
+    const swatch = wrapper.get("[data-swatch]")
+    expect(swatch.attributes("style")).toContain("var(--color-wine-red-ruby)")
+    expect(swatch.attributes("aria-hidden")).toBe("true")
+    expect(swatch.classes()).toContain("size-[18px]")
+  })
 })
