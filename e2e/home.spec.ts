@@ -49,6 +49,25 @@ test.describe("Home theme and accessibility", () => {
     )
   })
 
+  test("applies a saved dark preference before client scripts run", async ({
+    page,
+  }) => {
+    await page.goto("/")
+    await page.evaluate(() => localStorage.setItem("wtn-theme", "dark"))
+    await page.route("**/assets/*.js", (route) => route.abort())
+    await page.reload()
+
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-color-scheme",
+      "dark",
+    )
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.body).backgroundColor,
+      ),
+    ).toBe("rgb(27, 21, 18)")
+  })
+
   test("meets touch targets and stops decoration under reduced motion", async ({
     page,
   }) => {
