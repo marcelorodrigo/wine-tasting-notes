@@ -5,6 +5,9 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   base: process.env.VITE_BASE_PATH ?? "/",
+  html: process.env.VITE_CSP_NONCE
+    ? { cspNonce: process.env.VITE_CSP_NONCE }
+    : undefined,
   plugins: [vue(), tailwindcss()],
   resolve: {
     alias: {

@@ -21,7 +21,7 @@ describe("app shell", () => {
     await flushPromises()
 
     expect(wrapper.findComponent(ToastRegion).exists()).toBe(true)
-    expect(wrapper.get("h1").text()).toBe("Wine Tasting Notes")
+    expect(wrapper.get("h1").text()).toBe("Taste the wine. Write the note.")
 
     wrapper.unmount()
   })

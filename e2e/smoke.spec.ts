@@ -15,7 +15,7 @@ test("boots, renders Tasting, guards Results, and makes no third-party requests"
   await page.goto("/")
   await expect(page).toHaveURL(/#\/$/)
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Wine Tasting Notes",
+    "Taste the wine. Write the note.",
   )
 
   const historyLength = await page.evaluate(() => window.history.length)
@@ -30,7 +30,7 @@ test("boots, renders Tasting, guards Results, and makes no third-party requests"
   await page.goto("/#/results")
   await expect(page).toHaveURL(/#\/$/)
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Wine Tasting Notes",
+    "Taste the wine. Write the note.",
   )
 
   expect(thirdPartyRequests).toEqual([])
