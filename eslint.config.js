@@ -26,6 +26,21 @@ export default tseslint.config(
     },
   },
   {
+    languageOptions: {
+      globals: {
+        document: "readonly",
+        window: "readonly",
+        localStorage: "readonly",
+        navigator: "readonly",
+        HTMLElement: "readonly",
+        HTMLMetaElement: "readonly",
+        Element: "readonly",
+        Event: "readonly",
+        MouseEvent: "readonly",
+        KeyboardEvent: "readonly",
+        TouchEvent: "readonly",
+      },
+    },
     rules: {
       "no-unused-vars": "off",
       "@typescript-eslint/no-unused-vars": "error",

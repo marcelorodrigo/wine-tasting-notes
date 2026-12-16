@@ -1,3 +1,379 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
+
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url("/fonts/playfair-display-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/public-sans-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Unlayered: must beat web.css defaults and be processed into color-scheme variables. */
+:root,
+[data-color-scheme="system"] {
+  color-scheme: light dark;
+}
+[data-color-scheme="light"] {
+  color-scheme: light;
+}
+[data-color-scheme="dark"] {
+  color-scheme: dark;
+}
+
+/* Unlayered: web.css declares --ui-* in :where(:root, :host) inside a layer, so these win. */
+:root {
+  --ui-background: light-dark(#fffaf6, #1b1512);
+  --ui-foreground: light-dark(#2b1d17, #f5ede7);
+  --ui-muted: light-dark(#f4eae3, #2e2521);
+  --ui-muted-foreground: light-dark(#745f54, #b9a79c);
+  --ui-border: light-dark(#e6d7cd, #3c302a);
+  --ui-input: light-dark(#8f7a6e, #8a766a);
+  --ui-primary: light-dark(#b84a66, #d06a82);
+  --ui-primary-foreground: light-dark(#ffffff, #1b1512);
+  --ui-destructive: light-dark(#b3261e, #f2a59a);
+  --ui-ring: light-dark(#2f6fed, #8fb4ff);
+  --ui-ring-border: var(--ui-ring);
+  --ui-overlay: light-dark(rgb(30 18 14 / 0.45), rgb(0 0 0 / 0.6));
+  --ui-shadow: light-dark(rgb(40 20 15 / 0.18), rgb(0 0 0 / 0.5));
+  --ui-radius: 0.875rem;
+  --ui-spacing: 0.25rem;
+  --ui-font-size: 0.875rem;
+  --ui-line-height: 1.5;
+  --ui-font-sans:
+    "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+  --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* app tokens that are not Tailwind theme values */
+  --primary-hover: light-dark(#a83a57, #de7d94);
+  --track: light-dark(#eadbd1, #3a2f2a);
+  --shadow-card-color: light-dark(rgb(40 20 15 / 0.06), rgb(0 0 0 / 0.35));
+  --motion-fast: 150ms;
+  --motion-press: 120ms;
+  --motion-choice: 450ms;
+  --motion-screen: 550ms;
+  --motion-progress: 250ms;
+  --motion-sheet: 280ms;
+  --motion-scrim: 220ms;
+  --motion-blob-a: 10s;
+  --motion-blob-b: 13s;
+  --motion-shimmer: 6s;
+
+  /* wheel fill opacities; .dark raises them over dark surfaces */
+  --wedge-rest: 0.22;
+  --wedge-picked: 0.5;
+  --wedge-active: 0.66;
+  --shimmer-opacity: 0.5;
+}
+
+:root.dark {
+  --wedge-rest: 0.3;
+  --wedge-picked: 0.6;
+  --wedge-active: 0.75;
+  --shimmer-opacity: 0.35;
+}
+
+/* static: every token is emitted, including ones only referenced from plain CSS and keyframes */
+@theme static {
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-sans: var(--ui-font-sans);
+
+  /* semantic colours: Tailwind utilities and ui-sdk parts share these values */
+  --color-background: var(--ui-background);
+  --color-foreground: var(--ui-foreground);
+  --color-surface: light-dark(#ffffff, #241c18);
+  --color-muted: var(--ui-muted);
+  --color-muted-foreground: var(--ui-muted-foreground);
+  --color-border: var(--ui-border);
+  --color-input: var(--ui-input);
+  --color-primary: var(--ui-primary);
+  --color-primary-foreground: var(--ui-primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent: light-dark(#9a4d08, #e8a655);
+  --color-destructive: var(--ui-destructive);
+  --color-ring: var(--ui-ring);
+  --color-track: var(--track);
+
+  /* wine colour swatches (theme-independent; visual identity only) */
+  --color-wine-white-lemon-green: #cfdc74;
+  --color-wine-white-lemon: #e8de6b;
+  --color-wine-white-gold: #e2bc4f;
+  --color-wine-white-amber: #c78a34;
+  --color-wine-white-brown: #8a5a2f;
+  --color-wine-rose-pink: #f4a7b9;
+  --color-wine-rose-pink-orange: #f29b7f;
+  --color-wine-rose-orange: #e58a4f;
+  --color-wine-red-purple: #7a2e5f;
+  --color-wine-red-ruby: #a31f3f;
+  --color-wine-red-garnet: #8c2130;
+  --color-wine-red-tawny: #b25d2e;
+  --color-wine-red-brown: #7a4b2c;
+
+  /* cluster palette for wheel wedges and chip dots */
+  --color-cluster-floral: #9b59b6;
+  --color-cluster-green-fruit: #4f8f45;
+  --color-cluster-citrus-fruit: #b7950b;
+  --color-cluster-stone-fruit: #d2691e;
+  --color-cluster-tropical-fruit: #1e8f6a;
+  --color-cluster-red-fruit: #c0392b;
+  --color-cluster-black-fruit: #6c3483;
+  --color-cluster-herbaceous: #6b8e23;
+  --color-cluster-herbal: #148f77;
+  --color-cluster-spice: #8d5b3f;
+  --color-cluster-ripeness: #a04000;
+  --color-cluster-other: #6e7b7f;
+  --color-cluster-yeast: #c49a6c;
+  --color-cluster-malolactic: #c9a227;
+  --color-cluster-oak: #8b5a2b;
+  --color-cluster-tert-red: #7b3f61;
+  --color-cluster-tert-white: #b9962a;
+  --color-cluster-tert-oxidised: #a8762a;
+
+  /* type scale */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.35;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.5;
+  --text-lead: 1rem;
+  --text-lead--line-height: 1.55;
+  --text-title: 1.5rem;
+  --text-title--line-height: 1.15;
+  --text-subtitle: 1.25rem;
+  --text-subtitle--line-height: 1.2;
+  --text-heading: clamp(1.875rem, 3vw + 1rem, 3rem);
+  --text-heading--line-height: 1.12;
+  --text-display: clamp(2.125rem, 6vw + 0.5rem, 3.5rem);
+  --text-display--line-height: 1.05;
+
+  --tracking-eyebrow: 0.07em;
+
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+  --radius-overlay: 1.25rem;
+
+  --shadow-card: 0 8px 24px var(--shadow-card-color);
+  --shadow-sheet: 0 -12px 30px
+    light-dark(rgb(40 20 15 / 0.24), rgb(0 0 0 / 0.5));
+  --shadow-pop: 0 18px 50px light-dark(rgb(30 15 11 / 0.3), rgb(0 0 0 / 0.55));
+
+  --ease-slide: cubic-bezier(0.22, 0.9, 0.3, 1);
+  --ease-pop: cubic-bezier(0, 0, 0.58, 1);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--ui-background);
+    color: var(--ui-foreground);
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--ui-font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--ui-ring);
+  outline-offset: 2px;
+}
+
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.gradient-accent {
+  background-image: linear-gradient(
+    105deg,
+    var(--ui-primary),
+    var(--color-accent)
+  );
+  background-clip: text;
+  color: transparent;
+}
+
+@property --gradient-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.card-shimmer {
+  position: relative;
+}
+
+.card-shimmer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--gradient-angle),
+    transparent 40%,
+    rgb(251 113 133) 50%,
+    rgb(251 191 36) 55%,
+    transparent 65%
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: shimmer-rotate var(--motion-shimmer) linear infinite;
+  opacity: var(--shimmer-opacity);
+  pointer-events: none;
+}
+
+@keyframes choice-pop {
+  0% {
+    transform: scale(1);
+    background: color-mix(in oklab, var(--ui-primary) 9%, var(--color-surface));
+  }
+  30% {
+    transform: scale(0.965);
+    background: color-mix(
+      in oklab,
+      var(--ui-primary) 16%,
+      var(--color-surface)
+    );
+  }
+  65% {
+    transform: scale(1.018);
+    box-shadow:
+      inset 0 0 0 1px var(--ui-primary),
+      0 0 0 6px color-mix(in oklab, var(--ui-primary) 22%, transparent);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: inset 0 0 0 1px var(--ui-primary);
+    background: color-mix(in oklab, var(--ui-primary) 9%, var(--color-surface));
+  }
+}
+
+@keyframes screen-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(64px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes screen-slide-back {
+  from {
+    opacity: 0;
+    transform: translateX(-64px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sheet-slide-up {
+  from {
+    transform: translateY(102%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes scrim-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes blob-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-24px) scale(1.04);
+  }
+}
+
+@keyframes blob-float-reverse {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(18px) scale(0.96);
+  }
+}
+
+@keyframes shimmer-rotate {
+  to {
+    --gradient-angle: 360deg;
+  }
+}
+
+.choice-pop {
+  animation: choice-pop var(--motion-choice) var(--ease-pop) both;
+}
+.screen-slide-in {
+  animation: screen-slide-in var(--motion-screen) var(--ease-slide) both;
+}
+.screen-slide-back {
+  animation: screen-slide-back var(--motion-screen) var(--ease-slide) both;
+}
+.sheet-slide-up {
+  animation: sheet-slide-up var(--motion-sheet) var(--ease-slide) both;
+}
+.scrim-fade-in {
+  animation: scrim-fade-in var(--motion-scrim) ease both;
+}
+.animate-blob-float {
+  animation: blob-float var(--motion-blob-a) ease-in-out infinite;
+}
+.animate-blob-float-reverse {
+  animation: blob-float-reverse var(--motion-blob-b) ease-in-out infinite;
+}
+
+/* Reduced motion: skip the choice pop, screen slides, sheet slide, blob drift, and shimmer;
+   keep focus and live-region behaviour. */
+@media (prefers-reduced-motion: reduce) {
+  .choice-pop,
+  .screen-slide-in,
+  .screen-slide-back,
+  .sheet-slide-up,
+  .scrim-fade-in,
+  .animate-blob-float,
+  .animate-blob-float-reverse,
+  .card-shimmer::before {
+    animation: none;
+  }
+  .card-shimmer::before {
+    opacity: 0;
+  }
+  .progress-fill {
+    transition: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
