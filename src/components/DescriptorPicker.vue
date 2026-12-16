@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button"
-import { computed, ref, watch } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import ClusterSheet from "@/components/ClusterSheet.vue"
 import DescriptorWheel from "@/components/DescriptorWheel.vue"
@@ -41,6 +41,7 @@ const clusterOpen = ref(false)
 const activeCluster = ref<ClusterDefinition | null>(null)
 const lastTrigger = ref<HTMLElement | null>(null)
 const sameAsNoseAnnouncement = ref("")
+const pickerRoot = ref<HTMLElement | null>(null)
 
 const showSameAsNose = computed(
   () =>
@@ -60,11 +61,15 @@ function onClusterClosed() {
   lastTrigger.value = null
 }
 
-function applySameAsNose() {
+async function applySameAsNose() {
   const copiedCount = store.applySameAsNose()
   sameAsNoseAnnouncement.value = t("wizard.sameAsNose.copied", {
     count: copiedCount,
   })
+  await nextTick()
+  pickerRoot.value
+    ?.querySelector<HTMLElement>("[data-cluster-id]")
+    ?.focus({ preventScroll: true })
 }
 
 watch(
@@ -76,7 +81,7 @@ watch(
 </script>
 
 <template>
-  <div class="mt-1">
+  <div ref="pickerRoot" class="mt-1">
     <output
       class="sr-only"
       aria-live="polite"

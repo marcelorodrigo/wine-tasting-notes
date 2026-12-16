@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, useId } from "vue"
 import { useI18n } from "vue-i18n"
 import { categoryColor, clusterColor } from "@/components/clusterColors"
 import { lexicon } from "@/data/lexicon"
@@ -26,6 +26,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const legendId = useId()
 const hoveredId = ref<ClusterId | null>(null)
 const focusedId = ref<ClusterId | null>(null)
 
@@ -103,6 +104,7 @@ const layout = computed(() => {
     0,
   )
   const minAngle = 15
+  const minHitAngle = 23
   const pad = 1.2
   const remaining = 360 - clusters.length * minAngle
   let cursor = 0
@@ -114,6 +116,7 @@ const layout = computed(() => {
     const end = cursor + angle - pad / 2
     const mid = cursor + angle / 2
     cursor += angle
+    const hitPad = Math.max(0, (minHitAngle - (end - start)) / 2)
     const label = t(cluster.labelKey)
     const [lx, ly] = polar(CX, CY, (R_CL_IN + R_CL_OUT) / 2, mid)
     const pickedCount = cluster.descriptors.filter((descriptor) =>
@@ -129,6 +132,7 @@ const layout = computed(() => {
       label,
       pickedCount,
       path: arcPath(CX, CY, R_CL_IN, R_CL_OUT, start, end),
+      hitPath: arcPath(CX, CY, R_CL_IN, R_CL_OUT, start - hitPad, end + hitPad),
       transform: `translate(${lx.toFixed(1)} ${ly.toFixed(1)}) rotate(${labelRotation(mid).toFixed(1)})`,
     }
   })
@@ -177,10 +181,11 @@ function onKeydown(cluster: ClusterDefinition, event: KeyboardEvent) {
 <template>
   <div class="flex flex-col items-center">
     <fieldset class="m-0 w-full min-w-0 border-0 p-0">
-      <legend class="sr-only">{{ sectionLabel }}</legend>
+      <legend :id="legendId" class="sr-only">{{ sectionLabel }}</legend>
       <svg
         viewBox="0 0 360 360"
         class="wheel mx-auto w-full min-w-[260px] max-w-[352px]"
+        :aria-labelledby="legendId"
         data-wheel
       >
         <path
@@ -229,6 +234,7 @@ function onKeydown(cluster: ClusterDefinition, event: KeyboardEvent) {
             focusedId === wedge.cluster.id ? (focusedId = null) : undefined
           "
         >
+          <path class="wedge-hit" :d="wedge.hitPath" />
           <path class="wedge" :d="wedge.path" />
           <text
             class="wedge-label"
@@ -289,6 +295,11 @@ function onKeydown(cluster: ClusterDefinition, event: KeyboardEvent) {
 .wedge-group {
   cursor: pointer;
   outline: none;
+}
+
+.wedge-hit {
+  fill: transparent;
+  stroke: none;
 }
 
 .wedge {

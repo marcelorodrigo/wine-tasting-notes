@@ -611,6 +611,18 @@ test.describe("Descriptor picker and Same as nose", () => {
     const wheel = page.locator("[data-wheel]")
     await expect(wheel).toBeVisible()
     await expect(page.locator("[data-cluster-id]")).toHaveCount(17)
+    const wedgeBoxes = await page
+      .locator("[data-cluster-id]")
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const rect = element.getBoundingClientRect()
+          return { width: rect.width, height: rect.height }
+        }),
+      )
+    for (const box of wedgeBoxes) {
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+    }
     await expect(page.locator("[data-suggestion-tags]")).toContainText(
       "Suggested for Sparkling",
     )

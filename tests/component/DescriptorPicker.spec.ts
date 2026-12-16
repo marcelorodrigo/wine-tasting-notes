@@ -239,6 +239,9 @@ describe("DescriptorPicker Review picks sheet", () => {
     expect(view.find('[role="dialog"]').text()).toContain(
       translate("wizard.picker.reviewEmpty"),
     )
+    expect(view.find('[role="status"]').text()).toBe(
+      translate("wizard.picker.reviewEmpty"),
+    )
     expect(
       view
         .findAll('[role="dialog"] button')
@@ -308,6 +311,7 @@ describe("DescriptorPicker Same as nose", () => {
       "Copied 2 nose picks.",
     )
     expect(view.text()).not.toContain(translate("wizard.sameAsNose.label"))
+    expect(document.activeElement).toBe(view.find("[data-cluster-id]").element)
   })
 
   it("uses the singular announcement for one copied pick", async () => {

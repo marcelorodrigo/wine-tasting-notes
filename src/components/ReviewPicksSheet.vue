@@ -101,10 +101,15 @@ function clearAll() {
       </DialogTitle>
     </template>
     <div class="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-4">
-      <p v-if="picks.length === 0" class="py-4 text-body text-muted-foreground">
-        {{ t("wizard.picker.reviewEmpty") }}
-      </p>
-      <template v-else>
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <p
+          v-if="picks.length === 0"
+          class="py-4 text-body text-muted-foreground"
+        >
+          {{ t("wizard.picker.reviewEmpty") }}
+        </p>
+      </div>
+      <template v-if="picks.length > 0">
         <section
           v-for="group in groups"
           :key="group.cluster.id"
