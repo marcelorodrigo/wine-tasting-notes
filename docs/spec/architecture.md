@@ -17,7 +17,7 @@ Verified baseline versions from research #203 (use these for the foundation buil
 | `@ui-sdk/core` | `0.1.0-beta.25` exact | CSS layers, web.css defaults, preferences, testing helpers |
 | `tailwindcss` + `@tailwindcss/vite` | `^4` (verified 4.3.5) | Tokens, utilities, global CSS pipeline |
 | `vite` + `@vitejs/plugin-vue` | Vite `^8` (verified 8.4.3), plugin 6.1.1 | Build and dev server |
-| `typescript` + `vue-tsc` | TypeScript `^5.9` (verified 5.9.3), vue-tsc 3.3.12 | Strict type checking |
+| `typescript` + `vue-tsc` | TypeScript `^6.0` (verified 6.0.3), vue-tsc 3.4.1 | Strict type checking |
 | `@fontsource-variable/playfair-display`, `@fontsource-variable/public-sans` | current | Self-hosted fonts, or equivalent bundled woff2 files |
 | `vitest`, `@vitest/coverage-v8`, `@vue/test-utils`, `jsdom` | Vitest verified 5.1.2, matching `@vitest/coverage-v8`, `@vue/test-utils` 2.6.0, jsdom current | Unit and component tests with V8 coverage (lcov) for SonarQube Cloud |
 | `@playwright/test`, `@axe-core/playwright` | Playwright verified 1.66.0 | Browser end-to-end and accessibility checks |
