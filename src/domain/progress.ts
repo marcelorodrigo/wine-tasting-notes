@@ -1,8 +1,7 @@
-import type { StepId, TastingSession } from "@/domain/types"
+import type { SectionId, StepId, TastingSession } from "@/domain/types"
 import { getVisibleSteps } from "@/domain/visibility"
 
-export type ProgressSectionId =
-  "classification" | "appearance" | "nose" | "palate" | "conclusions"
+export type ProgressSectionId = SectionId
 
 export type ProgressSegmentStatus = "completed" | "current" | "upcoming"
 

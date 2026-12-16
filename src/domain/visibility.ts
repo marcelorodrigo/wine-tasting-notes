@@ -44,7 +44,8 @@ export function getVisibleOptions(
 ): readonly OptionDefinition[] {
   const definition =
     typeof field === "string" ? fieldsById[field as FieldId] : field
-  if (!definition || definition.kind !== "single") return []
+  if (!definition || !isFieldVisible(definition, colour)) return []
+  if (definition.kind !== "single") return []
   if (definition.paletteByColour) {
     return colour ? (definition.paletteByColour[colour] ?? []) : []
   }

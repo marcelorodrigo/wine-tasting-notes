@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { fields } from "@/data/fields"
 import { lexicon } from "@/data/lexicon"
-import { translate } from "@/i18n"
+import { translate } from "./testTranslator"
 
 const noteKeys = [
   "note.title",

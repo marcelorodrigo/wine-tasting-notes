@@ -87,6 +87,9 @@ describe("field and option visibility", () => {
       "medium",
       "high",
     ])
+    expect(getVisibleOptions("palate.tannin", "white")).toEqual([])
+    expect(getVisibleOptions("palate.tannin", "rose")).toEqual([])
+    expect(getVisibleOptions("palate.tannin", null)).toEqual([])
   })
 
   it("derives visible steps in fixed order with and without Tannin", () => {

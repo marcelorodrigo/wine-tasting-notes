@@ -43,7 +43,7 @@ function isHiddenForColour(
   fieldId: FieldId,
   colour: WineColourId | null,
 ): boolean {
-  return colour !== null && !isFieldVisible(fieldId, colour)
+  return !isFieldVisible(fieldId, colour)
 }
 
 export function createEmptySession(): TastingSession {
@@ -96,9 +96,8 @@ export function setDescriptors(
   descriptorIds: readonly DescriptorId[],
 ): TastingSession {
   const colour = session.classification.colour
-  const uniqueIds = [...new Set(descriptorIds)].filter(
-    (descriptorId) =>
-      colour === null || isDescriptorVisible(lexicon, descriptorId, colour),
+  const uniqueIds = [...new Set(descriptorIds)].filter((descriptorId) =>
+    isDescriptorVisible(lexicon, descriptorId, colour),
   )
   const answers = { ...session.answers }
   if (uniqueIds.length === 0) {
@@ -114,7 +113,6 @@ export function toggleDescriptor(
   fieldId: DescriptorFieldId,
   descriptorId: DescriptorId,
 ): TastingSession {
-  const colour = session.classification.colour
   const current = descriptorPicks(session.answers[fieldId])
   if (current.includes(descriptorId)) {
     return setDescriptors(
@@ -123,7 +121,9 @@ export function toggleDescriptor(
       current.filter((id) => id !== descriptorId),
     )
   }
-  if (colour !== null && !isDescriptorVisible(lexicon, descriptorId, colour)) {
+  if (
+    !isDescriptorVisible(lexicon, descriptorId, session.classification.colour)
+  ) {
     return session
   }
   return setDescriptors(session, fieldId, [...current, descriptorId])
@@ -195,6 +195,12 @@ export function applyColourChange(
 }
 
 export function applySameAsNose(session: TastingSession): SameAsNoseResult {
+  if (session.sameAsNoseUsed) {
+    return {
+      session: withAnswers(session, { ...session.answers }),
+      copiedCount: 0,
+    }
+  }
   const nosePicks = descriptorPicks(
     session.answers["nose.aromaCharacteristics"],
   )

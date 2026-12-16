@@ -20,7 +20,7 @@ import type {
   WineStyleId,
 } from "@/domain/types"
 import { formatTastingNoteMarkdown } from "@/domain/export"
-import { translate } from "@/i18n"
+import { translate } from "./testTranslator"
 
 function makeSession(
   style: WineStyleId,

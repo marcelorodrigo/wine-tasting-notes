@@ -67,7 +67,6 @@ function buildDocument({
     sections.push(createSection(id, t(`note.sections.${id}`), trimmed))
   }
 
-  // Appearance
   const clarity = singleLabel("appearance.clarity")
   const appearanceIntensity = singleLabel("appearance.intensity")
   const appearanceColour = singleLabel("appearance.colour")
@@ -110,7 +109,6 @@ function buildDocument({
   }
   addSection("appearance", appearanceBody)
 
-  // Nose
   const condition = singleLabel("nose.condition")
   const noseIntensity = singleLabel("nose.intensity")
   const aromas = descriptorList("nose.aromaCharacteristics")
@@ -146,7 +144,6 @@ function buildDocument({
   }
   addSection("nose", noseBody)
 
-  // Palate
   const palateSentences: string[] = []
   const sweetness = singleLabel("palate.sweetness")
   const acidity = singleLabel("palate.acidity")
@@ -208,7 +205,6 @@ function buildDocument({
   }
   addSection("palate", palateSentences.join(" "))
 
-  // Conclusions
   const qualityId = optionId("conclusions.qualityLevel")
   let conclusionsBody = ""
   if (qualityId !== null) {

@@ -100,7 +100,7 @@ describe("single-select and clear operations", () => {
     )
   })
 
-  it("does not store hidden fields for the current colour", () => {
+  it("does not store hidden fields for the current or unknown colour", () => {
     const white = answerSingle(sessionFor("white"), "palate.tannin", "high")
     expect(white.answers).not.toHaveProperty("palate.tannin")
 
@@ -115,10 +115,7 @@ describe("single-select and clear operations", () => {
       "palate.tannin",
       "high",
     )
-    expect(unknownColour.answers["palate.tannin"]).toEqual({
-      fieldId: "palate.tannin",
-      optionId: "high",
-    })
+    expect(unknownColour.answers).not.toHaveProperty("palate.tannin")
   })
 })
 
@@ -159,14 +156,23 @@ describe("descriptor operations", () => {
       "palate.flavourCharacteristics",
     )
 
-    const unknownColour = setDescriptors(
+    const unknownColourHidden = setDescriptors(
       createEmptySession(),
       "nose.aromaCharacteristics",
       ["blackFruit:blackcurrant"],
     )
-    expect(unknownColour.answers["nose.aromaCharacteristics"]).toEqual({
+    expect(unknownColourHidden.answers).not.toHaveProperty(
+      "nose.aromaCharacteristics",
+    )
+
+    const unknownColourVisible = setDescriptors(
+      createEmptySession(),
+      "nose.aromaCharacteristics",
+      ["floral:blossom"],
+    )
+    expect(unknownColourVisible.answers["nose.aromaCharacteristics"]).toEqual({
       fieldId: "nose.aromaCharacteristics",
-      descriptorIds: ["blackFruit:blackcurrant"],
+      descriptorIds: ["floral:blossom"],
     })
   })
 
@@ -478,6 +484,33 @@ describe("Same as nose merge", () => {
       fieldId: "palate.flavourCharacteristics",
       descriptorIds: ["citrusFruit:lemon"],
     })
+  })
+
+  it("does not merge again after the action has been used", () => {
+    const initial: TastingSession = {
+      ...sessionFor("red"),
+      answers: {
+        "nose.aromaCharacteristics": {
+          fieldId: "nose.aromaCharacteristics",
+          descriptorIds: ["oak:vanilla"],
+        },
+        "palate.flavourCharacteristics": {
+          fieldId: "palate.flavourCharacteristics",
+          descriptorIds: ["floral:blossom"],
+        },
+      },
+      sameAsNoseUsed: true,
+    }
+    const result = applySameAsNose(initial)
+    expect(result.copiedCount).toBe(0)
+    expect(result.session.sameAsNoseUsed).toBe(true)
+    expect(result.session.answers["palate.flavourCharacteristics"]).toEqual({
+      fieldId: "palate.flavourCharacteristics",
+      descriptorIds: ["floral:blossom"],
+    })
+    expect(result.session.answers["nose.aromaCharacteristics"]).toEqual(
+      initial.answers["nose.aromaCharacteristics"],
+    )
   })
 
   it("does nothing when the nose has no picks", () => {

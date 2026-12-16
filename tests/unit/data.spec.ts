@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { fields, fieldsById, sections } from "@/data/fields"
 import { clusters, descriptors, findDescriptor, lexicon } from "@/data/lexicon"
 import type { DescriptorId } from "@/domain/types"
-import { translate } from "@/i18n"
+import { translate } from "./testTranslator"
 
 const expectedFieldIds = [
   "appearance.clarity",
