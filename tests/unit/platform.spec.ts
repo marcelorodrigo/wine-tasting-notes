@@ -5,30 +5,46 @@ import { copyText } from "@/platform/clipboard"
 import { downloadTextFile } from "@/platform/download"
 import { isShareSupported, shareText } from "@/platform/share"
 
-function setClipboard(value: unknown) {
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value,
+const originalProperties: Array<{
+  target: object
+  property: string
+  descriptor: PropertyDescriptor | undefined
+}> = []
+
+function stubProperty(
+  target: object,
+  property: string,
+  descriptor: PropertyDescriptor,
+) {
+  originalProperties.push({
+    target,
+    property,
+    descriptor: Object.getOwnPropertyDescriptor(target, property),
   })
+  Object.defineProperty(target, property, { configurable: true, ...descriptor })
+}
+
+function restoreOriginalProperties() {
+  while (originalProperties.length > 0) {
+    const { target, property, descriptor } = originalProperties.pop()!
+    if (descriptor) Object.defineProperty(target, property, descriptor)
+    else Reflect.deleteProperty(target, property)
+  }
+}
+
+function setClipboard(value: unknown) {
+  stubProperty(navigator, "clipboard", { value })
 }
 
 function mockExecCommand(result: boolean) {
   const execCommand = vi.fn(() => result)
-  Object.defineProperty(document, "execCommand", {
-    configurable: true,
-    writable: true,
-    value: execCommand,
-  })
+  stubProperty(document, "execCommand", { writable: true, value: execCommand })
   return execCommand
 }
 
 afterEach(() => {
   vi.restoreAllMocks()
-  Reflect.deleteProperty(navigator, "clipboard")
-  Reflect.deleteProperty(navigator, "share")
-  Reflect.deleteProperty(document, "execCommand")
-  Reflect.deleteProperty(URL, "createObjectURL")
-  Reflect.deleteProperty(URL, "revokeObjectURL")
+  restoreOriginalProperties()
 })
 
 describe("copyText", () => {
@@ -73,8 +89,7 @@ describe("copyText", () => {
 
   it("rejects when the legacy fallback throws", async () => {
     setClipboard(undefined)
-    Object.defineProperty(document, "execCommand", {
-      configurable: true,
+    stubProperty(document, "execCommand", {
       writable: true,
       value: vi.fn(() => {
         throw new Error("not supported")
@@ -89,14 +104,8 @@ describe("downloadTextFile", () => {
   it("creates a markdown blob, clicks a named anchor, and revokes the URL", async () => {
     const createObjectURL = vi.fn().mockReturnValue("blob:note")
     const revokeObjectURL = vi.fn()
-    Object.defineProperty(URL, "createObjectURL", {
-      configurable: true,
-      value: createObjectURL,
-    })
-    Object.defineProperty(URL, "revokeObjectURL", {
-      configurable: true,
-      value: revokeObjectURL,
-    })
+    stubProperty(URL, "createObjectURL", { value: createObjectURL })
+    stubProperty(URL, "revokeObjectURL", { value: revokeObjectURL })
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {})
@@ -107,20 +116,17 @@ describe("downloadTextFile", () => {
     expect(blob.type).toBe("text/markdown;charset=utf-8")
     expect(await blob.text()).toBe("# Still · Red\n")
     expect(click).toHaveBeenCalledTimes(1)
-    expect(revokeObjectURL).toHaveBeenCalledWith("blob:note")
     expect(document.querySelector("a[download]")).toBeNull()
+    await vi.waitFor(() =>
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:note"),
+    )
   })
 
   it("sets the download attribute to the filename", async () => {
     const createObjectURL = vi.fn().mockReturnValue("blob:note")
-    Object.defineProperty(URL, "createObjectURL", {
-      configurable: true,
-      value: createObjectURL,
-    })
-    Object.defineProperty(URL, "revokeObjectURL", {
-      configurable: true,
-      value: vi.fn(),
-    })
+    const revokeObjectURL = vi.fn()
+    stubProperty(URL, "createObjectURL", { value: createObjectURL })
+    stubProperty(URL, "revokeObjectURL", { value: revokeObjectURL })
     let downloadName: string | null = null
     let href: string | null = null
     const click = vi
@@ -134,6 +140,9 @@ describe("downloadTextFile", () => {
 
     expect(downloadName).toBe("tasting-note-still-red.md")
     expect(href).toContain("blob:note")
+    await vi.waitFor(() =>
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:note"),
+    )
     click.mockRestore()
   })
 })
@@ -141,19 +150,13 @@ describe("downloadTextFile", () => {
 describe("shareText", () => {
   it("detects navigator.share support", () => {
     expect(isShareSupported()).toBe(false)
-    Object.defineProperty(navigator, "share", {
-      configurable: true,
-      value: vi.fn(),
-    })
+    stubProperty(navigator, "share", { value: vi.fn() })
     expect(isShareSupported()).toBe(true)
   })
 
   it("passes only text to navigator.share", async () => {
     const share = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, "share", {
-      configurable: true,
-      value: share,
-    })
+    stubProperty(navigator, "share", { value: share })
 
     await shareText("# Still · Red\n")
 
@@ -162,8 +165,7 @@ describe("shareText", () => {
   })
 
   it("propagates share rejections", async () => {
-    Object.defineProperty(navigator, "share", {
-      configurable: true,
+    stubProperty(navigator, "share", {
       value: vi.fn().mockRejectedValue(new Error("share failed")),
     })
 

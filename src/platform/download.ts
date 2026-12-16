@@ -13,6 +13,7 @@ export async function downloadTextFile(
     anchor.click()
   } finally {
     anchor.remove()
-    URL.revokeObjectURL(url)
+    // Revoking in the same task can cancel the download in some browsers.
+    setTimeout(() => URL.revokeObjectURL(url), 0)
   }
 }
