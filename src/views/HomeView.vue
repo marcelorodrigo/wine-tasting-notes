@@ -84,13 +84,13 @@ function scrollToHowItWorks() {
             >
               {{ t("home.hero.primaryCta") }}
             </Button>
-            <a
-              href="#how-it-works"
+            <button
+              type="button"
               class="inline-flex min-h-11 items-center justify-center rounded-control px-4 text-body font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
-              @click.prevent="scrollToHowItWorks"
+              @click="scrollToHowItWorks"
             >
               {{ t("home.hero.secondaryCta") }}
-            </a>
+            </button>
           </div>
         </div>
       </section>

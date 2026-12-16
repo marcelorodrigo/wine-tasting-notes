@@ -39,10 +39,14 @@ describe("Home view", () => {
       expect(wrapper.text()).toContain(translate(`note.sections.${section}`))
     }
     expect(wrapper.text()).toContain(translate("legal.disclaimer"))
-    expect(wrapper.get(`a[href="#how-it-works"]`).text()).toBe(
-      translate("home.hero.secondaryCta"),
-    )
-    expect(wrapper.find("#how-it-works")).toBeTruthy()
+    expect(
+      wrapper
+        .findAll("button")
+        .some(
+          (button) => button.text() === translate("home.hero.secondaryCta"),
+        ),
+    ).toBe(true)
+    expect(wrapper.find("#how-it-works").exists()).toBe(true)
 
     wrapper.unmount()
   })
