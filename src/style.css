@@ -354,6 +354,24 @@
   animation: blob-float-reverse var(--motion-blob-b) ease-in-out infinite;
 }
 
+.progress-fill {
+  transition: width var(--motion-progress) ease;
+}
+
+.wizard-shell {
+  container-type: inline-size;
+}
+
+.progress-section-labels {
+  display: none;
+}
+
+@container (min-width: 600px) {
+  .progress-section-labels {
+    display: flex;
+  }
+}
+
 /* Reduced motion: skip the choice pop, screen slides, sheet slide, blob drift, and shimmer;
    keep focus and live-region behaviour. */
 @media (prefers-reduced-motion: reduce) {

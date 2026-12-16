@@ -8,13 +8,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@ui-sdk/vue/alert-dialog"
+import { ref } from "vue"
 import { useI18n } from "vue-i18n"
 
 const emit = defineEmits<{ confirm: [] }>()
 const { t } = useI18n()
+const open = ref(false)
 
-function onChange(open: boolean, details: { returnValue?: string }) {
-  if (!open && details.returnValue === "confirm") {
+function onChange(nextOpen: boolean, details: { returnValue?: string }) {
+  open.value = nextOpen
+  if (!nextOpen && details.returnValue === "confirm") {
     emit("confirm")
   }
 }
@@ -22,6 +25,7 @@ function onChange(open: boolean, details: { returnValue?: string }) {
 
 <template>
   <AlertDialog
+    v-model:open="open"
     :pending-announcement="t('common.pending.loading')"
     @open-change="onChange"
   >
@@ -30,7 +34,7 @@ function onChange(open: boolean, details: { returnValue?: string }) {
     >
       {{ t("common.actions.startOver") }}
     </AlertDialogTrigger>
-    <AlertDialogBackdrop />
+    <AlertDialogBackdrop @pointerdown="open = false" />
     <AlertDialogContent
       class="max-w-[300px] rounded-overlay border border-border bg-surface p-[18px] shadow-pop"
     >
