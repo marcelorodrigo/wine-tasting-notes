@@ -192,11 +192,11 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@ui-sdk/core':
-        specifier: 0.1.0-beta.25
-        version: 0.1.0-beta.25
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26
       '@ui-sdk/vue':
         specifier: 0.1.0-beta.26
-        version: 0.1.0-beta.26(@ui-sdk/core@0.1.0-beta.25)(vue@3.5.48(typescript@6.0.3))
+        version: 0.1.0-beta.26(@ui-sdk/core@0.1.0-beta.26)(vue@3.5.48(typescript@6.0.3))
       vue:
         specifier: ^3.5.48
         version: 3.5.48(typescript@6.0.3)
@@ -724,8 +724,8 @@ packages:
     resolution: {integrity: sha512-6UpwGN+GRJHab+ultfBzfKzUMZL4yaRAWvcpZt/l8ZavFItPL25s+c+NmhkodlvngWmvVcrWMG6/g+aRClQmjg==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@ui-sdk/core@0.1.0-beta.25':
-    resolution: {integrity: sha512-hKF2mFYdD+nzW8j6M38wXeLPWz/EP1D3DsoXN0XEjnRxTXNgTJvoAiL+MOl7xoqMPqMGQAeKx2shNeRB0xh7yg==}
+  '@ui-sdk/core@0.1.0-beta.26':
+    resolution: {integrity: sha512-VP0AQxU2PBtFuVSXFUew4p80KVy0HuQY9rDKTgqO6C3ipRDeVSEsG7gX/nT3pJmm0Lb0ecXF6aJnURHsvcUuqw==}
 
   '@ui-sdk/vue@0.1.0-beta.26':
     resolution: {integrity: sha512-Fp1/C2/Djt/lDI9DtuH2p5mHCFhi2EB7lXVPS/5Yz3447I2KlkYyVIOTL9SZ8Ctr1cBrbwntYDfznqsGa1TRGw==}
@@ -2222,11 +2222,11 @@ snapshots:
       '@typescript-eslint/types': 8.76.0
       eslint-visitor-keys: 5.0.1
 
-  '@ui-sdk/core@0.1.0-beta.25': {}
+  '@ui-sdk/core@0.1.0-beta.26': {}
 
-  '@ui-sdk/vue@0.1.0-beta.26(@ui-sdk/core@0.1.0-beta.25)(vue@3.5.48(typescript@6.0.3))':
+  '@ui-sdk/vue@0.1.0-beta.26(@ui-sdk/core@0.1.0-beta.26)(vue@3.5.48(typescript@6.0.3))':
     dependencies:
-      '@ui-sdk/core': 0.1.0-beta.25
+      '@ui-sdk/core': 0.1.0-beta.26
       vue: 3.5.48(typescript@6.0.3)
 
   '@vitejs/plugin-vue@6.1.2(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48(typescript@6.0.3))':
