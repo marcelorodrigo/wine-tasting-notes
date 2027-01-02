@@ -44,20 +44,21 @@ The wizard uses the Stacked header chrome from the chosen prototype. It has a fi
 
 The fixed header has two parts:
 
-1. A top row with a 44px back button on the left, a flexible spacer, a visible `Start over` text button, and a 44px theme toggle button on the right.
-2. A progress block below the top row: the segmented progress bar, the caption row, and on wide containers the named section labels.
+1. A 56px top row with a 44px back button on the left, a flexible spacer, a visible `Start over` text button, and a 44px theme toggle button on the right.
+2. A progress block below the top row: the caption row, then either the section tabs (container ≥600px) or the proportional segmented rail (container <600px).
 
-The header has a faint bottom separation from the scrolling body and keeps the phone viewport compact (about 66px total height on phones). The scroll region contains the question title, field hint, and options or picker.
+The header has a faint bottom separation from the scrolling body and uses generous vertical spacing (8px above, 16px between caption and progress, 20px below on phones). The scroll region contains the question title, field hint, and options or picker.
 
 ### Progress indicator
 
 The progress indicator is view-only and part of the wizard chrome only. Its segments and fills are styled by #209, using the ui-sdk `Progress` primitive with an accessible value label.
 
-- Five segments in fixed order: Classification, Appearance, Nose, Palate, Conclusions.
-- Segment widths are proportional to each section's visible step count: Classification 2, Appearance 3, Nose 3, Palate 7 or 8, Conclusions 1.
+- Five sections in fixed order: Classification, Appearance, Nose, Palate, Conclusions.
+- On containers at least 600px wide, the five sections render as equal-width tabs: the section name sits directly above its own underline track, which fills with that section's progress. Current tab is bold and foreground; completed and upcoming tabs are muted. The bar no longer encodes section size at this width.
+- Below 600px container width, the tabs collapse to the proportional segmented rail, with segment widths proportional to each section's visible step count: Classification 2, Appearance 3, Nose 3, Palate 7 or 8, Conclusions 1. Labels are hidden.
 - Completed sections are fully filled, the current section is partially filled according to the current step position inside the section, and upcoming sections are empty.
-- The caption below the bar shows the current section and section position on the left (`Palate · 2 of 8`) and the overall position on the right (`10 of 17`).
-- On containers at least 600px wide, named section labels appear in order: Classification, Appearance, Nose, Palate, Conclusions. Completed sections are muted with a filled marker, the current section is emphasized, and upcoming sections are muted with an empty marker. The base prototype CSS uses a container query on the phone shell; implementation uses responsive layout per #209.
+- The caption above the progress row shows the current section and section position on the left (`Palate · 2 of 8`) and the overall position on the right (`10 of 17`).
+- The wide tabs are decorative and not tappable; a container query on the wizard shell switches between tabs and rail.
 - Progress tracks screen position, not answer count. Skipping a field advances the bar. The bar reaches full position on Conclusions; Results uses its own screen chrome and does not repeat the wizard header.
 - Before Wine colour is answered, the total uses the White/Rosé baseline of 16 steps. Answering White or Rosé keeps 16; answering Red changes the total to 17 because Tannin becomes visible. The position text updates live when classification changes.
 - The progress control is not tappable. There is no tap-to-jump navigation.
