@@ -2,7 +2,7 @@
 import { Progress, ProgressLabel, ProgressTrack } from "@ui-sdk/vue/progress"
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import type { ProgressModel, ProgressSegmentStatus } from "@/domain/progress"
+import type { ProgressModel } from "@/domain/progress"
 
 const props = defineProps<{ model: ProgressModel }>()
 
@@ -42,10 +42,6 @@ const overallCaption = computed(() =>
     total: props.model.overallCaption.total,
   }),
 )
-
-function completedFillClass(status: ProgressSegmentStatus): string {
-  return status === "completed" ? "opacity-50" : ""
-}
 </script>
 
 <template>
@@ -79,7 +75,7 @@ function completedFillClass(status: ProgressSegmentStatus): string {
         class="flex min-w-0 flex-1 flex-col items-center gap-2.5"
       >
         <span
-          class="max-w-full text-caption leading-none whitespace-nowrap"
+          class="max-w-full text-caption leading-none"
           :class="
             segment.status === 'current'
               ? 'font-bold text-foreground'
@@ -91,7 +87,7 @@ function completedFillClass(status: ProgressSegmentStatus): string {
         <span class="h-1.5 w-full overflow-hidden rounded-full bg-track">
           <span
             class="progress-fill block h-full rounded-full bg-primary"
-            :class="completedFillClass(segment.status)"
+            :class="segment.status === 'completed' ? 'opacity-50' : ''"
             :style="{ width: `${segment.fillPercent}%` }"
           />
         </span>
@@ -99,7 +95,7 @@ function completedFillClass(status: ProgressSegmentStatus): string {
     </div>
     <ProgressTrack
       aria-hidden="true"
-      class="progress-rail mt-4 flex h-1.5 w-full items-stretch gap-1 overflow-visible rounded-none bg-transparent"
+      class="progress-rail mt-4 flex h-1.5 w-full items-stretch gap-0.5 overflow-visible rounded-none bg-transparent"
     >
       <div
         v-for="segment in model.segments"
