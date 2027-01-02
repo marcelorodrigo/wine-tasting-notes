@@ -56,12 +56,15 @@ test.describe("Wizard classification", () => {
       .locator(".wizard-shell")
       .evaluate((element) => element.clientWidth)
     const namedLabels = page.locator(".progress-section-labels")
+    const progressRail = page.locator(".progress-rail")
     if (containerWidth >= 600) {
       await expect(namedLabels).toBeVisible()
       await expect(namedLabels).toContainText("Classification")
       await expect(namedLabels).toContainText("Conclusions")
+      await expect(progressRail).toBeHidden()
     } else {
       await expect(namedLabels).toBeHidden()
+      await expect(progressRail).toBeVisible()
     }
 
     await expect(page.getByRole("radio")).toHaveCount(4)

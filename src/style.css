@@ -375,6 +375,9 @@
   .progress-section-labels {
     display: flex;
   }
+  .progress-rail {
+    display: none;
+  }
 }
 
 /* Reduced motion: skip the choice pop, screen slides, sheet slide, blob drift, and shimmer;
