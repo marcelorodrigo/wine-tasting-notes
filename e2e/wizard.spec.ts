@@ -13,6 +13,32 @@ async function waitForScreenAnimation(page: Page) {
     )
 }
 
+function parseCssTimeMs(raw: string): number {
+  const text = raw.trim()
+  const value = Number.parseFloat(text)
+  if (text.endsWith("ms")) return value
+  if (text.endsWith("s")) return value * 1000
+  return value
+}
+
+async function cssTokenMs(page: Page, token: string): Promise<number> {
+  const raw = await page.evaluate(
+    (name) => getComputedStyle(document.documentElement).getPropertyValue(name),
+    token,
+  )
+  return parseCssTimeMs(raw)
+}
+
+async function animationDurationMs(
+  page: Page,
+  selector: string,
+): Promise<number> {
+  const raw = await page
+    .locator(selector)
+    .evaluate((element) => getComputedStyle(element).animationDuration)
+  return parseCssTimeMs(raw)
+}
+
 async function startTasting(page: Page) {
   await page.goto("/")
   await page.getByRole("button", { name: "Start tasting" }).click()
@@ -74,6 +100,9 @@ test.describe("Wizard classification", () => {
     )
     await expect(page.locator(".screen-transition")).toHaveClass(
       /screen-slide-in/,
+    )
+    expect(await animationDurationMs(page, ".screen-transition")).toBe(
+      await cssTokenMs(page, "--motion-screen"),
     )
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
     await expect(page.locator("[data-step-announcement]")).toHaveText(
@@ -138,19 +167,20 @@ test.describe("Wizard classification", () => {
   }) => {
     await page.clock.install()
     await startTasting(page)
+    const choiceMs = await cssTokenMs(page, "--motion-choice")
 
     const still = optionCard(page, "Still")
     const sparkling = optionCard(page, "Sparkling")
     await still.focus()
     await page.keyboard.press("ArrowDown")
     await expect(sparkling).toBeChecked()
-    await page.clock.runFor(600)
+    await page.clock.runFor(choiceMs)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine style",
     )
 
     await page.keyboard.press("Enter")
-    await page.clock.runFor(450)
+    await page.clock.runFor(choiceMs)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine colour",
     )
@@ -162,7 +192,7 @@ test.describe("Wizard classification", () => {
     await expect(sparkling).toBeChecked()
     await sparkling.focus()
     await page.keyboard.press("Space")
-    await page.clock.runFor(450)
+    await page.clock.runFor(choiceMs)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine colour",
     )
@@ -170,7 +200,7 @@ test.describe("Wizard classification", () => {
     await page.getByRole("button", { name: "Back" }).click()
     await expect(sparkling).toBeChecked()
     await sparkling.click()
-    await page.clock.runFor(450)
+    await page.clock.runFor(choiceMs)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine colour",
     )
@@ -428,7 +458,8 @@ test.describe("Wizard single-select fields", () => {
     await purple.focus()
     await page.keyboard.press("ArrowDown")
     await expect(ruby).toBeChecked()
-    await page.waitForTimeout(600)
+    const choiceMs = await cssTokenMs(page, "--motion-choice")
+    await page.waitForTimeout(choiceMs + 40)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Colour")
     await page.keyboard.press("Enter")
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(

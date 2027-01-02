@@ -7,6 +7,7 @@ import { colorScheme } from "@/theme"
 import TastingView from "@/views/TastingView.vue"
 
 const store = useTastingStore()
+const CHOICE_POP_MS = 160
 let wrapper: ReturnType<typeof mount> | undefined
 
 function mountTasting() {
@@ -142,7 +143,7 @@ describe("Tasting view", () => {
     expect(option(view, "Still").classes()).toContain("choice-pop")
     expect(store.state.session.classification.style).toBe("still")
 
-    vi.advanceTimersByTime(449)
+    vi.advanceTimersByTime(CHOICE_POP_MS - 1)
     await flushPromises()
     expect(store.state.step).toBe("classification.style")
 
@@ -165,6 +166,35 @@ describe("Tasting view", () => {
     expect(view.text()).toContain("2 of 16")
   })
 
+  it("restarts the choice pop and advances once when another option is activated during the pop", async () => {
+    vi.useFakeTimers()
+    const view = mountTasting()
+    await flushPromises()
+
+    await option(view, "Still").trigger("click")
+    await flushPromises()
+    vi.advanceTimersByTime(CHOICE_POP_MS / 2)
+    await flushPromises()
+
+    await option(view, "Sparkling").trigger("click")
+    await flushPromises()
+
+    expect(store.state.step).toBe("classification.style")
+    expect(store.state.session.classification.style).toBe("sparkling")
+    expect(option(view, "Sparkling").attributes("aria-checked")).toBe("true")
+    expect(option(view, "Sparkling").classes()).toContain("choice-pop")
+    expect(view.findAll(".choice-pop")).toHaveLength(1)
+
+    vi.advanceTimersByTime(CHOICE_POP_MS - 1)
+    await flushPromises()
+    expect(store.state.step).toBe("classification.style")
+
+    vi.advanceTimersByTime(1)
+    await flushPromises()
+    expect(store.state.step).toBe("classification.colour")
+    expect(store.state.session.classification.style).toBe("sparkling")
+  })
+
   it("advances to Appearance → Clarity after Wine colour and restores previous screen scroll on Back", async () => {
     vi.useFakeTimers()
     const view = mountTasting()
@@ -173,13 +203,13 @@ describe("Tasting view", () => {
 
     main.scrollTop = 90
     await option(view, "Still").trigger("click")
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
 
     expect(store.state.step).toBe("classification.colour")
     expect(main.scrollTop).toBe(0)
     await option(view, "Red").trigger("click")
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
 
     expect(store.state.step).toBe("appearance.clarity")
@@ -231,7 +261,7 @@ describe("Tasting view", () => {
     ;(still.element as HTMLElement).focus()
     await still.trigger("keydown", { key: "ArrowDown" })
     await flushPromises()
-    vi.advanceTimersByTime(600)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
 
     expect(store.state.step).toBe("classification.style")
@@ -241,7 +271,7 @@ describe("Tasting view", () => {
 
     await option(view, "Sparkling").trigger("keydown", { key: "Enter" })
     await flushPromises()
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
     expect(store.state.step).toBe("classification.colour")
 
@@ -249,7 +279,7 @@ describe("Tasting view", () => {
     await flushPromises()
     await option(view, "Sparkling").trigger("keydown", { key: " " })
     await flushPromises()
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
     expect(store.state.step).toBe("classification.colour")
   })
@@ -260,7 +290,7 @@ describe("Tasting view", () => {
     await flushPromises()
 
     await option(view, "Sweet").trigger("click")
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
     expect(store.state.step).toBe("classification.colour")
 
@@ -272,7 +302,7 @@ describe("Tasting view", () => {
     await option(view, "Sweet").trigger("click")
     await flushPromises()
     expect(option(view, "Sweet").classes()).toContain("choice-pop")
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
     expect(store.state.step).toBe("classification.colour")
   })
@@ -295,7 +325,7 @@ describe("Tasting view", () => {
     expect(view.text()).toContain("Next")
     expect(view.text()).not.toContain("Tap an option to continue")
 
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
     expect(store.state.step).toBe("classification.colour")
     expect(view.find(".choice-pop").exists()).toBe(false)
@@ -305,7 +335,7 @@ describe("Tasting view", () => {
     await option(view, "Red").trigger("click")
     await flushPromises()
     expect(store.state.pruneNotice).toBeNull()
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
     expect(store.state.step).toBe("appearance.clarity")
   })
@@ -329,7 +359,7 @@ describe("Tasting view", () => {
     expect(store.state.session.classification.colour).toBe("rose")
     expect(store.state.pruneNotice).not.toBeNull()
 
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
 
     expect(store.state.step).toBe("classification.colour")
@@ -345,7 +375,7 @@ describe("Tasting view", () => {
     await flushPromises()
 
     await option(view, "White").trigger("click")
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
     expect(store.state.step).toBe("classification.colour")
 
@@ -370,7 +400,7 @@ describe("Tasting view", () => {
     await flushPromises()
 
     await option(view, "Fortified").trigger("click")
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
 
     expect(store.state.step).toBe("classification.colour")
@@ -675,7 +705,7 @@ describe("Tasting view", () => {
     expect(option(view, "clear").classes()).toContain("choice-pop")
     expect(store.state.step).toBe("appearance.clarity")
 
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
     expect(store.state.step).toBe("appearance.intensity")
 
@@ -687,7 +717,7 @@ describe("Tasting view", () => {
     await option(view, "clear").trigger("click")
     await flushPromises()
     expect(option(view, "clear").classes()).toContain("choice-pop")
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
     expect(store.state.step).toBe("appearance.intensity")
   })
@@ -704,7 +734,7 @@ describe("Tasting view", () => {
     ;(low.element as HTMLElement).focus()
     await low.trigger("keydown", { key: "ArrowDown" })
     await flushPromises()
-    vi.advanceTimersByTime(600)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
 
     expect(store.state.step).toBe("palate.acidity")
@@ -717,7 +747,7 @@ describe("Tasting view", () => {
 
     await option(view, "medium").trigger("keydown", { key: "Enter" })
     await flushPromises()
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
     expect(store.state.step).toBe("palate.tannin")
   })
@@ -823,7 +853,7 @@ describe("Tasting view", () => {
 
     await option(view, "faulty").trigger("click")
     await flushPromises()
-    vi.advanceTimersByTime(450)
+    vi.advanceTimersByTime(CHOICE_POP_MS)
     await flushPromises()
 
     expect(store.state.session.answers["conclusions.qualityLevel"]).toEqual({

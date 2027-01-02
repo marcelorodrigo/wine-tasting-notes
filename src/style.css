@@ -64,8 +64,8 @@
   --shadow-card-color: light-dark(rgb(40 20 15 / 0.06), rgb(0 0 0 / 0.35));
   --motion-fast: 150ms;
   --motion-press: 120ms;
-  --motion-choice: 450ms;
-  --motion-screen: 550ms;
+  --motion-choice: 160ms;
+  --motion-screen: 240ms;
   --motion-progress: 250ms;
   --motion-sheet: 280ms;
   --motion-scrim: 220ms;
@@ -171,6 +171,7 @@
   --shadow-pop: 0 18px 50px light-dark(rgb(30 15 11 / 0.3), rgb(0 0 0 / 0.55));
 
   --ease-slide: cubic-bezier(0.22, 0.9, 0.3, 1);
+  --ease-screen: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-pop: cubic-bezier(0, 0, 0.58, 1);
 }
 
@@ -268,8 +269,8 @@
 
 @keyframes screen-slide-in {
   from {
-    opacity: 0;
-    transform: translateX(64px);
+    opacity: 0.6;
+    transform: translateX(24px);
   }
   to {
     opacity: 1;
@@ -279,8 +280,8 @@
 
 @keyframes screen-slide-back {
   from {
-    opacity: 0;
-    transform: translateX(-64px);
+    opacity: 0.6;
+    transform: translateX(-24px);
   }
   to {
     opacity: 1;
@@ -336,10 +337,10 @@
   animation: choice-pop var(--motion-choice) var(--ease-pop) both;
 }
 .screen-slide-in {
-  animation: screen-slide-in var(--motion-screen) var(--ease-slide) both;
+  animation: screen-slide-in var(--motion-screen) var(--ease-screen) both;
 }
 .screen-slide-back {
-  animation: screen-slide-back var(--motion-screen) var(--ease-slide) both;
+  animation: screen-slide-back var(--motion-screen) var(--ease-screen) both;
 }
 .sheet-slide-up {
   animation: sheet-slide-up var(--motion-sheet) var(--ease-slide) both;
