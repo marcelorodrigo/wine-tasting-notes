@@ -26,7 +26,7 @@ import { getDescriptorPicks } from "@/domain/session"
 import { getVisibleOptions } from "@/domain/visibility"
 import { useTastingStore } from "@/stores/tastingSession"
 
-const FALLBACK_CHOICE_POP_MS = 450
+const FALLBACK_CHOICE_POP_MS = 160
 
 const STYLE_ORDER: readonly WineStyleId[] = [
   "still",

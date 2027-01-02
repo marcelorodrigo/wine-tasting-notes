@@ -72,6 +72,10 @@ test.describe("Wizard classification", () => {
     await expect(page.locator(".screen-transition")).toHaveClass(
       /screen-slide-in/,
     )
+    await expect(page.locator(".screen-transition")).toHaveCSS(
+      "animation-duration",
+      "0.24s",
+    )
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
     await expect(page.locator("[data-step-announcement]")).toHaveText(
       "Classification, question 2 of 2",
@@ -141,13 +145,13 @@ test.describe("Wizard classification", () => {
     await still.focus()
     await page.keyboard.press("ArrowDown")
     await expect(sparkling).toBeChecked()
-    await page.clock.runFor(600)
+    await page.clock.runFor(160)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine style",
     )
 
     await page.keyboard.press("Enter")
-    await page.clock.runFor(450)
+    await page.clock.runFor(160)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine colour",
     )
@@ -159,7 +163,7 @@ test.describe("Wizard classification", () => {
     await expect(sparkling).toBeChecked()
     await sparkling.focus()
     await page.keyboard.press("Space")
-    await page.clock.runFor(450)
+    await page.clock.runFor(160)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine colour",
     )
@@ -167,7 +171,7 @@ test.describe("Wizard classification", () => {
     await page.getByRole("button", { name: "Back" }).click()
     await expect(sparkling).toBeChecked()
     await sparkling.click()
-    await page.clock.runFor(450)
+    await page.clock.runFor(160)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Wine colour",
     )
@@ -425,7 +429,7 @@ test.describe("Wizard single-select fields", () => {
     await purple.focus()
     await page.keyboard.press("ArrowDown")
     await expect(ruby).toBeChecked()
-    await page.waitForTimeout(600)
+    await page.waitForTimeout(200)
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Colour")
     await page.keyboard.press("Enter")
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
