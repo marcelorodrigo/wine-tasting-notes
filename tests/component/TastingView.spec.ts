@@ -130,7 +130,7 @@ describe("Tasting view", () => {
     expect(view.get("legend").text()).toBe("Classification")
   })
 
-  it("auto-advances on explicit activation after the 160ms choice pop, moves focus, and announces the new step", async () => {
+  it("auto-advances on explicit activation after the choice pop, moves focus, and announces the new step", async () => {
     vi.useFakeTimers()
     const view = mountTasting()
     await flushPromises()
@@ -143,7 +143,7 @@ describe("Tasting view", () => {
     expect(option(view, "Still").classes()).toContain("choice-pop")
     expect(store.state.session.classification.style).toBe("still")
 
-    vi.advanceTimersByTime(159)
+    vi.advanceTimersByTime(CHOICE_POP_MS - 1)
     await flushPromises()
     expect(store.state.step).toBe("classification.style")
 
@@ -173,7 +173,7 @@ describe("Tasting view", () => {
 
     await option(view, "Still").trigger("click")
     await flushPromises()
-    vi.advanceTimersByTime(100)
+    vi.advanceTimersByTime(CHOICE_POP_MS / 2)
     await flushPromises()
 
     await option(view, "Sparkling").trigger("click")
@@ -185,7 +185,7 @@ describe("Tasting view", () => {
     expect(option(view, "Sparkling").classes()).toContain("choice-pop")
     expect(view.findAll(".choice-pop")).toHaveLength(1)
 
-    vi.advanceTimersByTime(159)
+    vi.advanceTimersByTime(CHOICE_POP_MS - 1)
     await flushPromises()
     expect(store.state.step).toBe("classification.style")
 

@@ -214,7 +214,8 @@ One global stylesheet, imported once from the app entry. The first three lines a
   --shadow-sheet: 0 -12px 30px light-dark(rgb(40 20 15 / 0.24), rgb(0 0 0 / 0.5));
   --shadow-pop: 0 18px 50px light-dark(rgb(30 15 11 / 0.3), rgb(0 0 0 / 0.55));
 
-  --ease-slide: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-slide: cubic-bezier(0.22, 0.9, 0.3, 1);
+  --ease-screen: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-pop: cubic-bezier(0, 0, 0.58, 1);
 }
 ```
@@ -321,7 +322,8 @@ Motion tokens and easings:
 | `--motion-scrim` | 220ms | Scrim fade |
 | `--motion-blob-a` / `--motion-blob-b` | 10s / 13s | Home blob drift (alternating) |
 | `--motion-shimmer` | 6s | Home card shimmer rotation |
-| `--ease-slide` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | Screen slide, sheet slide-up |
+| `--ease-slide` | `cubic-bezier(0.22, 0.9, 0.3, 1)` | Sheet slide-up |
+| `--ease-screen` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | Screen slide |
 | `--ease-pop` | `cubic-bezier(0, 0, 0.58, 1)` | Choice pop, scrim fade |
 
 ```css
@@ -361,8 +363,8 @@ Motion tokens and easings:
 }
 
 .choice-pop { animation: choice-pop var(--motion-choice) var(--ease-pop) both; }
-.screen-slide-in { animation: screen-slide-in var(--motion-screen) var(--ease-slide) both; }
-.screen-slide-back { animation: screen-slide-back var(--motion-screen) var(--ease-slide) both; }
+.screen-slide-in { animation: screen-slide-in var(--motion-screen) var(--ease-screen) both; }
+.screen-slide-back { animation: screen-slide-back var(--motion-screen) var(--ease-screen) both; }
 .sheet-slide-up { animation: sheet-slide-up var(--motion-sheet) var(--ease-slide) both; }
 .scrim-fade-in { animation: scrim-fade-in var(--motion-scrim) ease both; }
 .animate-blob-float { animation: blob-float var(--motion-blob-a) ease-in-out infinite; }
