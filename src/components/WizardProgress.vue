@@ -87,7 +87,6 @@ const overallCaption = computed(() =>
         <span class="h-1.5 w-full overflow-hidden rounded-full bg-track">
           <span
             class="progress-fill block h-full rounded-full bg-primary"
-            :class="segment.status === 'completed' ? 'opacity-50' : ''"
             :style="{ width: `${segment.fillPercent}%` }"
           />
         </span>

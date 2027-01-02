@@ -123,7 +123,7 @@ describe("WizardProgress", () => {
       return (tab.get(".progress-fill").element as HTMLElement).style.width
     })
     expect(fills).toEqual(["100%", "100%", "100%", "25%", "0%"])
-    expect(tabs[0].get(".progress-fill").classes()).toContain("opacity-50")
+    expect(tabs[0].get(".progress-fill").classes()).not.toContain("opacity-50")
     expect(tabs[3].get(".progress-fill").classes()).not.toContain("opacity-50")
 
     const labels = tabs.map((tab) => tab.get("span"))
