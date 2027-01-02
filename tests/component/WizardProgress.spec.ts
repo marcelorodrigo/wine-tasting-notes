@@ -40,14 +40,9 @@ describe("WizardProgress", () => {
   it("renders five proportional segments with a partial current fill", () => {
     const wrapper = mountProgress("white", "classification.style")
 
-    const segments = wrapper
-      .findAll("[data-section]")
-      .filter(
-        (node) =>
-          node.attributes("data-status") !== undefined &&
-          node.element.parentElement?.getAttribute("aria-hidden") === "true" &&
-          node.classes().includes("h-full"),
-      )
+    const rail = wrapper.get(".progress-rail")
+    expect(rail.attributes("aria-hidden")).toBe("true")
+    const segments = rail.findAll("[data-section]")
     expect(segments).toHaveLength(5)
     expect(
       segments.map((segment) => segment.attributes("data-section")),
@@ -60,7 +55,7 @@ describe("WizardProgress", () => {
     expect(
       segments.map((segment) => segment.attributes("data-status")),
     ).toEqual(["current", "upcoming", "upcoming", "upcoming", "upcoming"])
-    const fills = wrapper.findAll(".progress-fill")
+    const fills = rail.findAll(".progress-fill")
     expect(fills).toHaveLength(5)
     expect((fills[0].element as HTMLElement).style.width).toBe("50%")
     expect(
@@ -79,14 +74,13 @@ describe("WizardProgress", () => {
     expect(progress.attributes("aria-valuetext")).toBe(
       "Palate, question 2 of 8; 10 of 17 complete",
     )
-    const segments = wrapper
-      .findAll("[data-section]")
-      .filter((node) => node.classes().includes("h-full"))
+    const rail = wrapper.get(".progress-rail")
+    const segments = rail.findAll("[data-section]")
     expect(
       segments.map((segment) => segment.attributes("data-status")),
     ).toEqual(["completed", "completed", "completed", "current", "upcoming"])
     expect(
-      (wrapper.findAll(".progress-fill")[3].element as HTMLElement).style.width,
+      (rail.findAll(".progress-fill")[3].element as HTMLElement).style.width,
     ).toBe("25%")
 
     wrapper.unmount()
@@ -112,6 +106,40 @@ describe("WizardProgress", () => {
       "upcoming",
       "upcoming",
     ])
+
+    wrapper.unmount()
+  })
+
+  it("renders five equal-width section tabs above their own progress underline", () => {
+    const wrapper = mountProgress("red", "palate.acidity")
+
+    const tabs = wrapper
+      .get(".progress-section-labels")
+      .findAll("[data-section]")
+    expect(tabs).toHaveLength(5)
+    for (const tab of tabs) expect(tab.classes()).toContain("flex-1")
+
+    const fills = tabs.map((tab) => {
+      return (tab.get(".progress-fill").element as HTMLElement).style.width
+    })
+    expect(fills).toEqual(["100%", "100%", "100%", "25%", "0%"])
+    expect(tabs[0].get(".progress-fill").classes()).not.toContain("opacity-50")
+    expect(tabs[3].get(".progress-fill").classes()).not.toContain("opacity-50")
+
+    const labels = tabs.map((tab) => tab.get("span"))
+    expect(labels[3].text()).toBe("Palate")
+    expect(labels[3].classes()).toContain("font-bold")
+    expect(labels[3].classes()).toContain("text-foreground")
+    expect(labels[3].classes()).not.toContain("text-muted-foreground")
+    expect(labels[0].classes()).not.toContain("font-bold")
+    expect(labels[0].classes()).toContain("text-muted-foreground")
+    expect(labels[2].classes()).toContain("text-muted-foreground")
+    expect(labels[4].classes()).toContain("text-muted-foreground")
+
+    const railCompletedFill = wrapper
+      .get(".progress-rail")
+      .get(".progress-fill")
+    expect(railCompletedFill.classes()).not.toContain("opacity-50")
 
     wrapper.unmount()
   })

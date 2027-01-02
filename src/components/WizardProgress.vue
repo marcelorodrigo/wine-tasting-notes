@@ -2,7 +2,7 @@
 import { Progress, ProgressLabel, ProgressTrack } from "@ui-sdk/vue/progress"
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import type { ProgressModel, ProgressSegmentStatus } from "@/domain/progress"
+import type { ProgressModel } from "@/domain/progress"
 
 const props = defineProps<{ model: ProgressModel }>()
 
@@ -42,16 +42,6 @@ const overallCaption = computed(() =>
     total: props.model.overallCaption.total,
   }),
 )
-
-function markerClass(status: ProgressSegmentStatus): string {
-  if (status === "completed") {
-    return "size-[7px] shrink-0 rounded-full bg-primary opacity-50"
-  }
-  if (status === "current") {
-    return "size-2 shrink-0 rounded-full bg-primary"
-  }
-  return "size-[7px] shrink-0 rounded-full border border-input"
-}
 </script>
 
 <template>
@@ -67,9 +57,44 @@ function markerClass(status: ProgressSegmentStatus): string {
     <ProgressLabel class="sr-only">
       {{ t("wizard.progress.label") }}
     </ProgressLabel>
+    <div
+      class="flex items-center justify-between gap-2.5 text-caption font-semibold tabular-nums text-muted-foreground"
+    >
+      <span>{{ sectionCaption }}</span>
+      <span>{{ overallCaption }}</span>
+    </div>
+    <div
+      class="progress-section-labels mt-4 w-full items-end gap-2"
+      aria-hidden="true"
+    >
+      <div
+        v-for="segment in model.segments"
+        :key="segment.id"
+        :data-section="segment.id"
+        :data-status="segment.status"
+        class="flex min-w-0 flex-1 flex-col items-center gap-2.5"
+      >
+        <span
+          class="max-w-full text-caption leading-none"
+          :class="
+            segment.status === 'current'
+              ? 'font-bold text-foreground'
+              : 'font-semibold text-muted-foreground'
+          "
+        >
+          {{ t(segment.labelKey) }}
+        </span>
+        <span class="h-1.5 w-full overflow-hidden rounded-full bg-track">
+          <span
+            class="progress-fill block h-full rounded-full bg-primary"
+            :style="{ width: `${segment.fillPercent}%` }"
+          />
+        </span>
+      </div>
+    </div>
     <ProgressTrack
       aria-hidden="true"
-      class="flex h-1.5 w-full items-stretch gap-0.5 overflow-visible rounded-none bg-transparent"
+      class="progress-rail mt-4 flex h-1.5 w-full items-stretch gap-0.5 overflow-visible rounded-none bg-transparent"
     >
       <div
         v-for="segment in model.segments"
@@ -85,31 +110,5 @@ function markerClass(status: ProgressSegmentStatus): string {
         />
       </div>
     </ProgressTrack>
-    <div
-      class="mt-1 flex items-center justify-between gap-2.5 text-caption font-semibold tabular-nums text-muted-foreground"
-    >
-      <span>{{ sectionCaption }}</span>
-      <span>{{ overallCaption }}</span>
-    </div>
-    <div
-      class="progress-section-labels mt-1.5 flex-wrap items-center gap-3.5 text-caption font-semibold text-muted-foreground"
-      aria-hidden="true"
-    >
-      <span
-        v-for="segment in model.segments"
-        :key="segment.id"
-        :data-section="segment.id"
-        :data-status="segment.status"
-        class="inline-flex items-center gap-1.5 whitespace-nowrap"
-        :class="
-          segment.status === 'current'
-            ? 'font-bold text-foreground'
-            : 'text-muted-foreground'
-        "
-      >
-        <span :class="markerClass(segment.status)" />
-        {{ t(segment.labelKey) }}
-      </span>
-    </div>
   </Progress>
 </template>

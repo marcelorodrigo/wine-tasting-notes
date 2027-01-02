@@ -287,7 +287,7 @@ Mobile-first rules:
 
 - Root app: `min-height: 100dvh`, `viewport-fit=cover`. Screens scroll inside the shell; the wizard header and dock are fixed (flow #207).
 - Safe areas: the wizard header pads its top with `env(safe-area-inset-top)`; the bottom dock and sheets pad with `env(safe-area-inset-bottom)`. Sheets and full-height dialogs also respect `env(safe-area-inset-top)`.
-- Breakpoints: Tailwind defaults (`sm` 640px, `md` 768px, `lg` 1024px). The wizard shell also sets `container-type: inline-size`; the progress named section labels appear at a container width ≥600px (flow #207), not a viewport query.
+- Breakpoints: Tailwind defaults (`sm` 640px, `md` 768px, `lg` 1024px). The wizard shell also sets `container-type: inline-size`; the progress section tabs appear at a container width ≥600px (flow #207), not a viewport query, and the proportional rail shows only below it.
 - Content widths: wizard and Results single column `max-w-[40rem]` (640px) centred, gutters 16px on phones and 24px at ≥640px. Home `max-w-6xl` (72rem) centred, gutters 16px on phones and 24px at ≥640px.
 - No device frame, phone border, or fake chrome on larger viewports: the wizard column sits directly on `--ui-background`.
 - Use CSS logical properties for padding, margin, and borders (`ps-*`, `pe-*`, `border-s`) so the layout survives RTL.
@@ -457,11 +457,11 @@ Descriptor wheel (visual tokens only; geometry and interaction are in flow #207 
 
 Header progress block (wizard screens only, view-only, not tappable):
 
-- Bar: five segments in fixed order (Classification, Appearance, Nose, Palate, Conclusions) with proportional widths 2/3/3/(7 or 8)/1, 2px gaps, 6px height, `rounded-full`. Track `--color-track`, fill `--ui-primary`. Completed sections full, current section partially filled by step position, upcoming empty. Fill width transitions 250ms (`--motion-progress`), disabled under reduced motion.
-- Caption row: space-between, margin-top 4px, `text-caption` weight 600 `muted-foreground`, `tabular-nums`: section + position on the left (`Palate · 2 of 8`), overall position on the right (`10 of 17`).
-- Named section labels at container width ≥600px: row below the caption, gap 14px, `text-caption` weight 600; completed marker 7px `--ui-primary` at 50% with muted label; current item `foreground` weight 700 with an 8px solid `--ui-primary` marker; upcoming marker 7px outline in `--ui-input` (3.9:1, not the faint `--ui-border`) with muted label.
-- Header: top row 44px (back, flexible spacer, `Start over` text button, 44px theme icon button), progress block below; total about 66px on phones; padding 0 16px 6px; 1px bottom separation in `--ui-border`; background `--ui-background`.
-- ui-sdk mapping: `Progress` with `ProgressLabel` (visually hidden or the caption), `ProgressTrack`, and `get-value-label` per flow #207. Replace the single default indicator with the five-segment markup and pass `w-full min-w-0` to beat `web.css`'s `min-width: 12rem`. Style segment fills with `--ui-primary` and `--color-track`.
+- Caption row: first row of the block, space-between, `text-caption` weight 600 `muted-foreground`, `tabular-nums`: section + position on the left (`Palate · 2 of 8`), overall position on the right (`10 of 17`).
+- Section tabs at container width ≥600px: five equal-width columns in fixed order (Classification, Appearance, Nose, Palate, Conclusions), 16px below the caption row, 8px between columns. Each tab has its `text-caption` label above its own underline track (`gap` 10px, 6px height, `rounded-full`). Current label `foreground` weight 700; completed and upcoming labels `muted-foreground` weight 600. Track `--color-track`, fill `--ui-primary` (at least 3:1 against the track in both themes): completed sections filled 100%, current section partially filled by step position, upcoming empty. Fill width transitions 250ms (`--motion-progress`), disabled under reduced motion. The tabs are decorative (`aria-hidden`) and not tappable.
+- Narrow rail at container width <600px: the proportional segmented bar (proportional widths 2/3/3/(7 or 8)/1, 2px gaps, 6px height, `rounded-full`) sits 16px below the caption row, with no section labels. Completed sections fully filled, current partially filled by step position, upcoming empty; fills use `--ui-primary` at full opacity, same as the wide tabs.
+- Header: top row 56px (back, flexible spacer, `Start over` text button, 44px theme icon button), progress block below; padding 0 20px with 8px top and 20px bottom; 1px bottom separation in `--ui-border`; background `--ui-background`.
+- ui-sdk mapping: `Progress` with `ProgressLabel` (visually hidden), `ProgressTrack` for the narrow rail, and `get-value-label` per flow #207. Pass `w-full min-w-0` to beat `web.css`'s `min-width: 12rem`. Style segment fills with `--ui-primary` and `--color-track`.
 
 ### Buttons and header controls
 
@@ -574,7 +574,7 @@ Checked in real browsers (Playwright) against the production build, both themes,
 - Contrast: text pairs from the colour table in both themes; focus ring against background, surface, and muted; selected option border against the card background; progress fill against track.
 - Touch targets: every visible button, option card, descriptor card, chip, and icon button is at least 44×44.
 - Reduced motion: choice pop, screen slide, sheet slide, progress fill transition, blob drift, and shimmer are not running under `prefers-reduced-motion: reduce`; focus and live-region announcements still work.
-- Layout: progress named section labels appear at ≥600px container width and not below; no device frame around the wizard column on desktop; safe-area padding present on the dock and sheets.
+- Layout: progress section tabs (labels + underlines) appear at ≥600px container width and the proportional rail below it, never both; no device frame around the wizard column on desktop; safe-area padding present on the dock and sheets.
 - Decoration: no blobs or shimmer inside the wizard or Results.
 
 ## Owned elsewhere and deferred
