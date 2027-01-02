@@ -43,7 +43,7 @@ const overallCaption = computed(() =>
   }),
 )
 
-function underlineOpacity(status: ProgressSegmentStatus): string {
+function completedFillClass(status: ProgressSegmentStatus): string {
   return status === "completed" ? "opacity-50" : ""
 }
 </script>
@@ -62,7 +62,7 @@ function underlineOpacity(status: ProgressSegmentStatus): string {
       {{ t("wizard.progress.label") }}
     </ProgressLabel>
     <div
-      class="flex items-center justify-between gap-3 text-caption font-semibold tabular-nums text-muted-foreground"
+      class="flex items-center justify-between gap-2.5 text-caption font-semibold tabular-nums text-muted-foreground"
     >
       <span>{{ sectionCaption }}</span>
       <span>{{ overallCaption }}</span>
@@ -79,11 +79,11 @@ function underlineOpacity(status: ProgressSegmentStatus): string {
         class="flex min-w-0 flex-1 flex-col items-center gap-2.5"
       >
         <span
-          class="max-w-full text-caption leading-none font-semibold whitespace-nowrap"
+          class="max-w-full text-caption leading-none whitespace-nowrap"
           :class="
             segment.status === 'current'
               ? 'font-bold text-foreground'
-              : 'text-muted-foreground'
+              : 'font-semibold text-muted-foreground'
           "
         >
           {{ t(segment.labelKey) }}
@@ -91,7 +91,7 @@ function underlineOpacity(status: ProgressSegmentStatus): string {
         <span class="h-1.5 w-full overflow-hidden rounded-full bg-track">
           <span
             class="progress-fill block h-full rounded-full bg-primary"
-            :class="underlineOpacity(segment.status)"
+            :class="completedFillClass(segment.status)"
             :style="{ width: `${segment.fillPercent}%` }"
           />
         </span>
@@ -111,7 +111,6 @@ function underlineOpacity(status: ProgressSegmentStatus): string {
       >
         <div
           class="progress-fill h-full rounded-full bg-primary"
-          :class="underlineOpacity(segment.status)"
           :style="{ width: `${segment.fillPercent}%` }"
         />
       </div>

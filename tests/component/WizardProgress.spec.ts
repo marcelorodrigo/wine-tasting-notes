@@ -123,13 +123,23 @@ describe("WizardProgress", () => {
       return (tab.get(".progress-fill").element as HTMLElement).style.width
     })
     expect(fills).toEqual(["100%", "100%", "100%", "25%", "0%"])
+    expect(tabs[0].get(".progress-fill").classes()).toContain("opacity-50")
+    expect(tabs[3].get(".progress-fill").classes()).not.toContain("opacity-50")
 
     const labels = tabs.map((tab) => tab.get("span"))
     expect(labels[3].text()).toBe("Palate")
     expect(labels[3].classes()).toContain("font-bold")
+    expect(labels[3].classes()).toContain("text-foreground")
+    expect(labels[3].classes()).not.toContain("text-muted-foreground")
     expect(labels[0].classes()).not.toContain("font-bold")
+    expect(labels[0].classes()).toContain("text-muted-foreground")
     expect(labels[2].classes()).toContain("text-muted-foreground")
     expect(labels[4].classes()).toContain("text-muted-foreground")
+
+    const railCompletedFill = wrapper
+      .get(".progress-rail")
+      .get(".progress-fill")
+    expect(railCompletedFill.classes()).not.toContain("opacity-50")
 
     wrapper.unmount()
   })
